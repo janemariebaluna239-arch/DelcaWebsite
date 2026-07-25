@@ -1,0 +1,1201 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useEffect } from 'react';
+import { 
+  Users, 
+  Calendar, 
+  Send, 
+  Settings as SettingsIcon, 
+  LogOut, 
+  LayoutDashboard, 
+  Menu, 
+  X, 
+  ShieldAlert,
+  Loader2,
+  Compass,
+  FileText,
+  Database,
+  ArrowRight,
+  ShieldCheck,
+  Building2,
+  Radar,
+  HeartPulse,
+  GitCommit,
+  DollarSign,
+  AlertTriangle,
+  Share2,
+  PieChart,
+  BookOpen
+} from 'lucide-react';
+
+import LandingPage from './components/LandingPage';
+import DashboardView from './components/DashboardView';
+import ExecutiveManagementView from './components/ExecutiveManagementView';
+import CompanyManagementView from './components/CompanyManagementView';
+import NotificationCenter from './components/NotificationCenter';
+import ComposeEmailModal from './components/ComposeEmailModal';
+import EventRecommendationView from './components/EventRecommendationView';
+import InvitationGeneratorView from './components/InvitationGeneratorView';
+import EventManagementView from './components/EventManagementView';
+import ReportsView from './components/ReportsView';
+import SettingsView from './components/SettingsView';
+import KnowledgeCenterView from './components/KnowledgeCenterView';
+import { DatabaseHubView } from './components/DatabaseHubView';
+import { AddExecutiveModal } from './components/AddExecutiveModal';
+import { AddEventModal } from './components/AddEventModal';
+import { InteractionHistoryModal } from './components/InteractionHistoryModal';
+import { ScheduleMeetingModal } from './components/ScheduleMeetingModal';
+import OpportunityRadarView from './components/OpportunityRadarView';
+import RelationshipHealthView from './components/RelationshipHealthView';
+import ExecutiveJourneyView from './components/ExecutiveJourneyView';
+import CompanyInfluenceView from './components/CompanyInfluenceView';
+import OpportunityTrackerView from './components/OpportunityTrackerView';
+import LostOpportunityAlertsView from './components/LostOpportunityAlertsView';
+import NetworkConnectionsView from './components/NetworkConnectionsView';
+import OpportunityAnalyticsView from './components/OpportunityAnalyticsView';
+import Executive360Modal from './components/Executive360Modal';
+import { AppStateStore, UserSession, DELCAEvent, Executive, InvitationCopy, Company, RelationshipStage, BusinessOpportunity } from './types';
+import { 
+  fetchAppStateFromFirestore, 
+  seedInitialFirestoreData, 
+  saveExecutiveToFirestore, 
+  saveEventToFirestore, 
+  saveInvitationToFirestore, 
+  saveNotificationToFirestore 
+} from './lib/firebaseService';
+
+export default function App() {
+  // Session authentication state
+  const [session, setSession] = useState<UserSession | null>(null);
+  
+  // App system database state
+  const [appState, setAppState] = useState<AppStateStore | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Layout navigation state
+  const [activeTab, setActiveTab] = useState<string>('executives');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Modal state management for global database operations
+  const [isAddExecModalOpen, setIsAddExecModalOpen] = useState(false);
+  const [isAddEventModalOpen, setIsAddEventModalOpen] = useState(false);
+  const [selectedExecForEdit, setSelectedExecForEdit] = useState<Executive | null>(null);
+  const [selectedExecForInteraction, setSelectedExecForInteraction] = useState<Executive | null>(null);
+  const [selected360Executive, setSelected360Executive] = useState<Executive | null>(null);
+  const [composeEmailExecutive, setComposeEmailExecutive] = useState<Executive | null>(null);
+  const [selectedExecForMeeting, setSelectedExecForMeeting] = useState<Executive | null>(null);
+
+  const handleOpenComposeEmail = (exec: Executive) => {
+    setComposeEmailExecutive(exec);
+  };
+
+  const handleOpenScheduleMeeting = (exec: Executive) => {
+    setSelectedExecForMeeting(exec);
+  };
+
+  const handleScheduleMeetingSubmit = async (execId: string, meetingData: {
+    title: string;
+    dateTime: string;
+    duration: string;
+    meetingType: string;
+    platformVenue: string;
+    agenda: string;
+    participants: string;
+    followUpReminderDays: number;
+    googleCalendarUrl?: string;
+  }) => {
+    const formattedNote = `[MEETING SCHEDULED: ${meetingData.dateTime}] • [TYPE: ${meetingData.meetingType}] • [VENUE/LINK: ${meetingData.platformVenue}] • [DURATION: ${meetingData.duration}]\nParticipants: ${meetingData.participants}\nAgenda: ${meetingData.agenda}\n${meetingData.googleCalendarUrl ? `Google Calendar Invite: ${meetingData.googleCalendarUrl}` : ''}`;
+
+    await handleAddInteractionNote(execId, 'Meeting', formattedNote);
+
+    const meetingDateObj = new Date(meetingData.dateTime);
+    meetingDateObj.setDate(meetingDateObj.getDate() + meetingData.followUpReminderDays);
+    const followUpDateStr = meetingDateObj.toISOString().slice(0, 10);
+
+    await handleEditExecutive(execId, {
+      followUpDate: followUpDateStr,
+      lastContactDate: new Date().toISOString()
+    });
+  };
+
+  // LOG 1-ON-1 INTERACTION NOTE
+  const handleAddInteractionNote = async (execId: string, noteType: 'Note' | 'Email' | 'Meeting' | 'Call' | 'Event Attendance', content: string) => {
+    try {
+      const res = await fetch(`/api/executives/${execId}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          authorName: session?.userName,
+          authorRole: session?.userRole,
+          type: noteType,
+          content
+        })
+      });
+      if (res.ok) {
+        await fetchState();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // RESTORE / IMPORT FULL DATABASE STORE
+  const handleImportDatabase = async (jsonStore: any) => {
+    const res = await fetch('/api/database/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        databaseStore: jsonStore,
+        currentUserRole: session?.userRole,
+        currentUserName: session?.userName
+      })
+    });
+    if (res.ok) {
+      await fetchState();
+    } else {
+      throw new Error('Database import protocol failed.');
+    }
+  };
+
+  // Sync / fetch initial state from back-end Express server & Firestore database
+  const fetchState = async () => {
+    try {
+      setIsLoading(true);
+      const res = await fetch('/api/state');
+      if (!res.ok) throw new Error('System registry connection failed.');
+      const data: AppStateStore = await res.json();
+
+      // Check Firestore Cloud Database
+      const firestoreState = await fetchAppStateFromFirestore();
+      
+      const processedEvents = ((firestoreState?.events || data.events) || []).map(ev => ({
+        ...ev,
+        speaker: ev.speaker || ev.speakerInfo || '',
+        targetAudience: ev.targetAudience || [ev.targetIndustry, ev.targetPersona].filter(Boolean)
+      }));
+
+      const processedInvitations = ((firestoreState?.invitations || data.invitations) || []).map(inv => ({
+        ...inv,
+        subjectLine: inv.subjectLine || inv.subject || '',
+        emailBody: inv.emailBody || inv.bodyText || ''
+      }));
+
+      const useFirestoreExecs = firestoreState?.executives && firestoreState.executives.length >= 20;
+      const finalExecutives = useFirestoreExecs ? firestoreState.executives : (data.executives || []);
+
+      const processedState: AppStateStore = {
+        ...data,
+        executives: finalExecutives,
+        companies: data.companies || [],
+        events: processedEvents,
+        recommendations: data.recommendations || [],
+        invitations: processedInvitations,
+        activityLogs: data.activityLogs || [],
+        notifications: firestoreState?.notifications || data.notifications || [],
+        settings: {
+          ...data.settings,
+          matchingWeights: data.settings?.matchingWeights || {
+            industryWeight: 35,
+            categoryWeight: 35,
+            positionWeight: 15,
+            pastAttendanceWeight: 15
+          }
+        }
+      };
+
+      if (!firestoreState || !useFirestoreExecs) {
+        // Seed initial rich data to Firestore
+        await seedInitialFirestoreData(processedState);
+      }
+
+      setAppState(processedState);
+      setErrorMessage(null);
+    } catch (e: any) {
+      console.error(e);
+      setErrorMessage(e.message || 'Cannot establish connection with DELCA CRM server.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchState();
+  }, []);
+
+  // Post login trigger
+  const handleLoginSuccess = (user: { name: string; role: 'Administrator' | 'Marketing Team' | 'Sales Team'; email: string }) => {
+    setSession({
+      isAuthenticated: true,
+      userName: user.name,
+      userRole: user.role,
+      userEmail: user.email || 'janemariebaluna239@gmail.com'
+    });
+  };
+
+  // Sign out trigger
+  const handleSignOut = () => {
+    setSession(null);
+    setActiveTab('dashboard');
+  };
+
+  // ADD EXECUTIVE
+  const handleAddExecutive = async (data: Partial<Executive>) => {
+    try {
+      const res = await fetch('/api/executives', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // EDIT EXECUTIVE
+  const handleEditExecutive = async (id: string, data: Partial<Executive>) => {
+    try {
+      const res = await fetch(`/api/executives/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // DELETE EXECUTIVE
+  const handleDeleteExecutive = async (id: string) => {
+    try {
+      const res = await fetch(`/api/executives/${id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // BULK IMPORT
+  const handleImportBulk = async (list: Partial<Executive>[]) => {
+    try {
+      const res = await fetch('/api/executives/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ list, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // MERGE DUPLICATE EXECUTIVES
+  const handleMergeDuplicates = async (primaryId: string, duplicateIds: string[]) => {
+    try {
+      const res = await fetch('/api/executives/merge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ primaryId, duplicateIds, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // ADD BUSINESS OPPORTUNITY
+  const handleAddOpportunity = async (execId: string, oppData: any) => {
+    try {
+      const res = await fetch(`/api/executives/${execId}/opportunities`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...oppData, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // UPDATE BUSINESS OPPORTUNITY
+  const handleUpdateOpportunity = async (execId: string, oppId: string, data: any) => {
+    try {
+      const res = await fetch(`/api/executives/${execId}/opportunities/${oppId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // DELETE BUSINESS OPPORTUNITY
+  const handleDeleteOpportunity = async (execId: string, oppId: string) => {
+    try {
+      const res = await fetch(`/api/executives/${execId}/opportunities/${oppId}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // GENERATE MATCH RECOMMENDATIONS
+  const handleTriggerRecommendations = async (execId: string) => {
+    const res = await fetch(`/api/generate-recommendations/${execId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ triggerBy: session?.userName, triggerRole: session?.userRole })
+    });
+    if (res.ok) {
+      await fetchState();
+    } else {
+      throw new Error('Alignment computation timed out.');
+    }
+  };
+
+  // GENERATE BESPOKE INVITATION
+  const handleGenerateInvitation = async (execId: string, eventId: string, tone: 'Prestigious' | 'Technical' | 'ROI-Focused') => {
+    const res = await fetch('/api/generate-invitation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ executiveId: execId, eventId, tone, triggerBy: session?.userName, triggerRole: session?.userRole })
+    });
+    if (res.ok) {
+      await fetchState();
+    } else {
+      throw new Error('Failed to generate invitation.');
+    }
+  };
+
+  // SAVE INVITATION EDITS
+  const handleSaveInvitation = async (execId: string, eventId: string, data: Partial<InvitationCopy>) => {
+    try {
+      const res = await fetch(`/api/invitations/${execId}/${eventId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // UPDATE INVITATION STATUS
+  const handleUpdateInvitationStatus = async (id: string, status: any) => {
+    try {
+      const res = await fetch(`/api/invitations/${id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // DELETE INVITATION
+  const handleDeleteInvitation = async (id: string) => {
+    try {
+      const res = await fetch(`/api/invitations/${id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // ADD EVENT
+  const handleAddEvent = async (data: Partial<DELCAEvent>) => {
+    try {
+      const res = await fetch('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // EDIT EVENT
+  const handleEditEvent = async (id: string, data: Partial<DELCAEvent>) => {
+    try {
+      const res = await fetch(`/api/events/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // DELETE EVENT
+  const handleDeleteEvent = async (id: string) => {
+    try {
+      const res = await fetch(`/api/events/${id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // SAVE GLOBAL PARAMETERS
+  const handleSaveSettings = async (settings: Partial<AppStateStore['settings']>) => {
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...settings, triggerBy: session?.userName, triggerRole: session?.userRole })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // DATABASE FACTORY RESET
+  const handleResetDatabase = async () => {
+    const res = await fetch('/api/reset-data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ triggerBy: session?.userName, triggerRole: session?.userRole })
+    });
+    if (res.ok) {
+      await fetchState();
+    } else {
+      throw new Error('Database reset protocol failed.');
+    }
+  };
+
+  // CLEAR NOTIFICATIONS
+  const handleClearNotifications = async (id?: string) => {
+    try {
+      const res = await fetch('/api/notifications/clear', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+      if (res.ok) fetchState();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // Smart routing callback from Recommendations to Invitation Creator
+  const handleNavigateToInvitation = (execId: string, eventId: string) => {
+    setActiveTab('invitations');
+  };
+
+  // Rendering Loader screen
+  if (isLoading && !appState) {
+    return (
+      <div className="min-h-screen bg-navy-950 flex flex-col justify-center items-center space-y-6">
+        <div className="relative w-16 h-16 flex items-center justify-center">
+          <div className="absolute inset-0 rounded-full border-4 border-cyan-400/10 border-t-cyan-400 animate-spin" />
+          <Users className="w-8 h-8 text-cyan-400 animate-pulse" />
+        </div>
+        <div className="text-center">
+          <h2 className="font-display font-black text-white text-lg tracking-wider">DELCA VisionTech</h2>
+          <p className="text-slate-400 text-xs font-mono tracking-widest mt-1.5 uppercase">Initializing Executive CRM Registries...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Handle errors
+  if (errorMessage && !appState) {
+    return (
+      <div className="min-h-screen bg-navy-950 flex flex-col justify-center items-center p-6 text-center">
+        <div className="p-4 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-500 mb-6">
+          <ShieldAlert className="w-10 h-10 animate-bounce" />
+        </div>
+        <h2 className="font-display font-black text-white text-xl">Cloud Connection Offline</h2>
+        <p className="text-slate-400 text-xs font-mono max-w-md leading-relaxed mt-2 uppercase tracking-wider">
+          {errorMessage}
+        </p>
+        <button
+          onClick={fetchState}
+          className="mt-6 px-5 py-2.5 bg-gradient-to-r from-cyan-400 to-blue-600 text-navy-950 font-display font-bold text-xs uppercase tracking-wider rounded-lg shadow-lg hover:opacity-90 transition-all"
+        >
+          Retry Connection Protocol
+        </button>
+      </div>
+    );
+  }
+
+  // Ensure appState has fallback
+  if (!appState) {
+    return null;
+  }
+  const finalAppState = appState;
+
+  // Render Landing page if not signed in
+  if (!session || !session.isAuthenticated) {
+    return <LandingPage onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  return (
+    <div className="h-screen bg-navy-950 text-slate-100 flex flex-col md:flex-row relative overflow-hidden">
+      {/* Decorative neon spots */}
+      <div className="absolute top-[-10%] right-[-5%] w-[400px] h-[400px] bg-blue-600/10 rounded-full blur-[120px] pointer-events-none z-0"></div>
+      <div className="absolute bottom-[-10%] left-[-5%] w-[300px] h-[300px] bg-cyan-500/10 rounded-full blur-[100px] pointer-events-none z-0"></div>
+
+      {/* LEFT SIDEBAR NAVIGATION (Desktop) */}
+      <aside className="hidden md:flex w-72 h-full bg-white/5 border-r border-white/10 backdrop-blur-xl shrink-0 flex-col justify-between z-10 relative">
+        <div className="p-5 space-y-6 flex flex-col min-h-0 h-full">
+          {/* Logo Brand Header */}
+          <div className="flex items-center space-x-3 shrink-0">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-400/20">
+              <Users className="w-5 h-5 text-navy-950 stroke-[2.5]" />
+            </div>
+            <div>
+              <span className="font-display font-black text-sm tracking-wider uppercase bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-cyan-400">
+                DELCA <span className="text-cyan-400">VisionTech</span>
+              </span>
+              <div className="text-[8px] text-slate-400 font-mono tracking-widest uppercase">Executive CRM v2.0</div>
+            </div>
+          </div>
+
+          {/* Navigation Matrix */}
+          <nav className="space-y-4 flex-grow overflow-y-auto pr-1">
+            {/* SECTION 1: CRM CORE */}
+            <div className="space-y-1">
+              <div className="text-[9px] font-mono text-cyan-400 uppercase tracking-widest mb-1 px-3 font-bold">
+                CRM Core
+              </div>
+              {[
+                { id: 'executives', label: 'Executive Directory', icon: Users, featured: true },
+                { id: 'companies', label: 'Company Hub', icon: Building2 },
+                { id: 'database', label: 'Database Hub', icon: Database },
+                { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard }
+              ].map(item => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                    className={`w-full flex items-center space-x-3 px-3.5 py-2 rounded-xl transition-all ${
+                      isActive
+                        ? 'bg-gradient-to-r from-cyan-400/20 to-blue-600/20 border-l-[3px] border-cyan-400 text-cyan-300 font-bold shadow-lg shadow-cyan-400/10'
+                        : 'text-slate-400 hover:text-white hover:bg-white/[0.02]'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
+                    <span className="text-xs font-display tracking-wide">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* SECTION 2: EXECUTIVE INTELLIGENCE & BI */}
+            <div className="space-y-1 pt-2 border-t border-white/5">
+              <div className="text-[9px] font-mono text-emerald-400 uppercase tracking-widest mb-1 px-3 font-bold flex items-center justify-between">
+                <span>Business Intelligence</span>
+                <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[8px]">New</span>
+              </div>
+              {[
+                { id: 'radar', label: 'Opportunity Radar', icon: Radar },
+                { id: 'health', label: 'Relationship Health', icon: HeartPulse },
+                { id: 'journey', label: 'Executive Journey', icon: GitCommit },
+                { id: 'company_influence', label: 'Company Influence', icon: Building2 },
+                { id: 'opportunities', label: 'Business Opportunities', icon: DollarSign },
+                { id: 'alerts', label: 'Attrition Alerts', icon: AlertTriangle },
+                { id: 'network', label: 'Network Graph', icon: Share2 },
+                { id: 'bi_analytics', label: 'BI Analytics', icon: PieChart }
+              ].map(item => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                    className={`w-full flex items-center space-x-3 px-3.5 py-2 rounded-xl transition-all ${
+                      isActive
+                        ? 'bg-gradient-to-r from-emerald-500/20 to-teal-600/20 border-l-[3px] border-emerald-400 text-emerald-300 font-bold shadow-lg shadow-emerald-500/10'
+                        : 'text-slate-400 hover:text-white hover:bg-white/[0.02]'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`} />
+                    <span className="text-xs font-display tracking-wide">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* SECTION 3: OPERATIONS & OUTREACH */}
+            <div className="space-y-1 pt-2 border-t border-white/5">
+              <div className="text-[9px] font-mono text-purple-400 uppercase tracking-widest mb-1 px-3 font-bold">
+                Outreach & Events
+              </div>
+              {[
+                { id: 'matching', label: 'Smart Matcher', icon: Compass },
+                { id: 'invitations', label: 'VIP Outreach', icon: Send },
+                { id: 'events', label: 'Event Scheduler', icon: Calendar },
+                { id: 'knowledge', label: 'Knowledge Center', icon: BookOpen },
+                { id: 'reports', label: 'System Reports', icon: FileText },
+                { id: 'settings', label: 'Config Panel', icon: SettingsIcon }
+              ].map(item => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                    className={`w-full flex items-center space-x-3 px-3.5 py-2 rounded-xl transition-all ${
+                      isActive
+                        ? 'bg-gradient-to-r from-purple-500/20 to-indigo-600/20 border-l-[3px] border-purple-400 text-purple-300 font-bold shadow-lg shadow-purple-500/10'
+                        : 'text-slate-400 hover:text-white hover:bg-white/[0.02]'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-purple-400' : 'text-slate-400'}`} />
+                    <span className="text-xs font-display tracking-wide">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* User Info & Log Out Profile section */}
+          <div className="pt-4 border-t border-white/5 bg-navy-950/20 shrink-0">
+            <div className="flex items-center justify-between mb-3">
+              <div className="space-y-0.5">
+                <div className="text-xs font-display font-bold text-white max-w-[150px] truncate">{session.userName}</div>
+                <div className="text-[9px] font-mono text-cyan-400 tracking-wider uppercase">{session.userRole}</div>
+              </div>
+              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Database connection active" />
+            </div>
+
+            <button
+              onClick={handleSignOut}
+              className="w-full py-2 bg-white/5 hover:bg-rose-500/10 border border-white/5 hover:border-rose-500/20 text-slate-400 hover:text-rose-400 text-xs font-mono uppercase tracking-wider rounded-lg transition-all flex items-center justify-center space-x-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out Session</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* MOBILE HEADER & NAVIGATION */}
+      <div className="md:hidden w-full bg-white/5 border-b border-white/10 px-4 py-3 flex items-center justify-between z-20 relative backdrop-blur-xl shrink-0">
+        <div className="flex items-center space-x-2.5">
+          <div className="p-1.5 rounded bg-gradient-to-br from-cyan-400 to-blue-600">
+            <Users className="w-4 h-4 text-navy-950 stroke-[2.5]" />
+          </div>
+          <span className="font-display font-bold text-sm tracking-wider uppercase text-white">
+            DELCA <span className="text-cyan-400">VisionTech</span>
+          </span>
+        </div>
+
+        <button 
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          className="p-1.5 rounded hover:bg-white/5 text-slate-400"
+        >
+          {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
+
+      {/* Mobile Drawer menu overlay */}
+      {isMobileMenuOpen && (
+        <div className="md:hidden fixed inset-x-0 top-[53px] bottom-0 bg-navy-950/98 backdrop-blur-xl z-50 p-4 flex flex-col justify-between overflow-y-auto animate-[fadeIn_0.2s_ease-out_1]">
+          <nav className="space-y-4">
+            <div className="space-y-1">
+              <div className="text-[9px] font-mono text-cyan-400 uppercase tracking-widest mb-1 px-2 font-bold">CRM Core</div>
+              {[
+                { id: 'executives', label: 'Executive Directory', icon: Users },
+                { id: 'companies', label: 'Company Hub', icon: Building2 },
+                { id: 'database', label: 'Database Hub', icon: Database },
+                { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard }
+              ].map(item => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                    className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl transition-all ${
+                      isActive ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 text-cyan-400" />
+                    <span className="text-xs font-display">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1 pt-2 border-t border-white/5">
+              <div className="text-[9px] font-mono text-emerald-400 uppercase tracking-widest mb-1 px-2 font-bold">Business Intelligence</div>
+              {[
+                { id: 'radar', label: 'Opportunity Radar', icon: Radar },
+                { id: 'health', label: 'Relationship Health', icon: HeartPulse },
+                { id: 'journey', label: 'Executive Journey', icon: GitCommit },
+                { id: 'company_influence', label: 'Company Influence', icon: Building2 },
+                { id: 'opportunities', label: 'Business Opportunities', icon: DollarSign },
+                { id: 'alerts', label: 'Attrition Alerts', icon: AlertTriangle },
+                { id: 'network', label: 'Network Graph', icon: Share2 },
+                { id: 'bi_analytics', label: 'BI Analytics', icon: PieChart }
+              ].map(item => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                    className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl transition-all ${
+                      isActive ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 text-emerald-400" />
+                    <span className="text-xs font-display">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1 pt-2 border-t border-white/5">
+              <div className="text-[9px] font-mono text-purple-400 uppercase tracking-widest mb-1 px-2 font-bold">Outreach & Operations</div>
+              {[
+                { id: 'matching', label: 'Smart Matcher', icon: Compass },
+                { id: 'invitations', label: 'VIP Outreach', icon: Send },
+                { id: 'events', label: 'Event Scheduler', icon: Calendar },
+                { id: 'reports', label: 'System Reports', icon: FileText },
+                { id: 'settings', label: 'Config Panel', icon: SettingsIcon }
+              ].map(item => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                    className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl transition-all ${
+                      isActive ? 'bg-purple-500/20 text-purple-300 font-bold' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 text-purple-400" />
+                    <span className="text-xs font-display">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="pt-4 border-t border-white/5 space-y-3">
+            <div className="space-y-0.5">
+              <div className="text-xs font-bold text-white">{session.userName}</div>
+              <div className="text-[9px] font-mono text-cyan-400 tracking-widest uppercase">{session.userRole}</div>
+            </div>
+
+            <button
+              onClick={handleSignOut}
+              className="w-full py-2.5 bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-mono uppercase tracking-wider rounded-xl transition-colors"
+            >
+              Sign Out Session
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* PRIMARY CONSOLE CONTENT STAGE */}
+      <main className="flex-grow p-4 md:p-8 z-10 overflow-y-auto h-full relative w-full">
+        {/* PIPELINE NAVIGATION STEPPER BAR & NOTIFICATION CENTER */}
+        <div className="mb-6 bg-white/5 border border-white/10 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center space-x-2 text-[11px] font-mono whitespace-nowrap overflow-x-auto">
+            {[
+              { id: 'executives', label: '1. Executive Directory', tab: 'executives' },
+              { id: 'companies', label: '2. Company Hub', tab: 'companies' },
+              { id: 'matching', label: '3. Smart Matcher', tab: 'matching' },
+              { id: 'invitations', label: '4. VIP Outreach', tab: 'invitations' },
+              { id: 'events', label: '5. Event Scheduler', tab: 'events' }
+            ].map((step, idx, arr) => {
+              const isActive = activeTab === step.tab;
+              return (
+                <React.Fragment key={step.id}>
+                  <button
+                    onClick={() => setActiveTab(step.tab)}
+                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all flex items-center space-x-1.5 ${
+                      isActive
+                        ? 'bg-cyan-500 text-navy-950 shadow-md shadow-cyan-500/20'
+                        : 'bg-navy-950/60 text-slate-400 hover:text-slate-200 border border-white/5'
+                    }`}
+                  >
+                    <span>{step.label}</span>
+                  </button>
+                  {idx < arr.length - 1 && <ArrowRight className="w-3 h-3 text-slate-600 shrink-0" />}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center space-x-2 shrink-0">
+            <NotificationCenter 
+              notifications={finalAppState.notifications} 
+              executives={finalAppState.executives}
+              invitations={finalAppState.invitations}
+              onMarkAsRead={(id) => handleClearNotifications(id)}
+              onClearAll={() => handleClearNotifications()}
+              onSelectExecutive={(execId) => {
+                const target = finalAppState.executives.find(e => e.id === execId);
+                if (target) setSelectedExecForInteraction(target);
+              }}
+            />
+
+            <button
+              onClick={() => {
+                setSelectedExecForEdit(null);
+                setIsAddExecModalOpen(true);
+              }}
+              className="hidden lg:flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-semibold whitespace-nowrap transition-all shadow-sm"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>+ Add Contact</span>
+            </button>
+          </div>
+        </div>
+
+        {activeTab === 'executives' && (
+          <ExecutiveManagementView
+            executives={finalAppState.executives}
+            onAddExecutive={handleAddExecutive}
+            onEditExecutive={handleEditExecutive}
+            onDeleteExecutive={handleDeleteExecutive}
+            onImportBulk={handleImportBulk}
+            onComposeEmail={handleOpenComposeEmail}
+            onScheduleMeeting={handleOpenScheduleMeeting}
+            onOpenInteraction={(exec) => setSelectedExecForInteraction(exec)}
+            onSendInvitation={(exec) => {
+              setActiveTab('invitations');
+            }}
+            onAddInteractionNote={async (execId, note) => {
+              await handleAddInteractionNote(execId, note.type, note.content);
+            }}
+            onMergeDuplicates={handleMergeDuplicates}
+            onAddOpportunity={handleAddOpportunity}
+            onUpdateOpportunity={handleUpdateOpportunity}
+            onDeleteOpportunity={handleDeleteOpportunity}
+            userRole={session.userRole}
+          />
+        )}
+
+        {activeTab === 'companies' && (
+          <CompanyManagementView
+            executives={finalAppState.executives}
+            companies={finalAppState.companies || []}
+            events={finalAppState.events || []}
+            onSelectExecutive={(exec) => setSelectedExecForInteraction(exec)}
+            onOpenAddExecForCompany={(companyName, industry) => {
+              setSelectedExecForEdit({ company: companyName, industry } as Executive);
+              setIsAddExecModalOpen(true);
+            }}
+            onComposeEmail={handleOpenComposeEmail}
+            onScheduleMeeting={handleOpenScheduleMeeting}
+            onSendInvitation={(exec) => {
+              setActiveTab('invitations');
+            }}
+            onEditExecutive={(exec) => {
+              setSelectedExecForEdit(exec);
+              setIsAddExecModalOpen(true);
+            }}
+            onAddOpportunity={async (execId, opp) => {
+              await handleAddOpportunity(execId, opp);
+            }}
+            onUpdateOpportunity={async (execId, oppId, data) => {
+              await handleUpdateOpportunity(execId, oppId, data);
+            }}
+            onAddInteractionNote={async (execId, noteType, content) => {
+              await handleAddInteractionNote(execId, noteType, content);
+            }}
+            onUpdateExecutive={async (execId, data) => {
+              await handleEditExecutive(execId, data);
+            }}
+            onNavigateToTab={(tab) => setActiveTab(tab as any)}
+          />
+        )}
+
+        {activeTab === 'database' && (
+          <DatabaseHubView
+            executives={finalAppState.executives}
+            events={finalAppState.events}
+            personas={finalAppState.personas}
+            recommendations={finalAppState.recommendations}
+            invitations={finalAppState.invitations}
+            session={session}
+            onRefresh={fetchState}
+            onSelectExecutive={(id) => {
+              const target = finalAppState.executives.find(e => e.id === id);
+              if (target) {
+                setSelectedExecForInteraction(target);
+              }
+            }}
+            onOpenAddExecModal={() => {
+              setSelectedExecForEdit(null);
+              setIsAddExecModalOpen(true);
+            }}
+            onOpenAddEventModal={() => {
+              setIsAddEventModalOpen(true);
+            }}
+            onOpenEditExecModal={(exec) => {
+              setSelectedExecForEdit(exec);
+              setIsAddExecModalOpen(true);
+            }}
+            onOpenInteractionModal={(exec) => {
+              setSelectedExecForInteraction(exec);
+            }}
+            onDeleteExec={handleDeleteExecutive}
+            onDeleteEvent={handleDeleteEvent}
+            onImportDatabase={handleImportDatabase}
+            onResetDatabase={handleResetDatabase}
+          />
+        )}
+
+        {activeTab === 'dashboard' && (
+          <DashboardView 
+            state={finalAppState} 
+            onNavigateToTab={(tabId) => setActiveTab(tabId)}
+            onClearNotification={handleClearNotifications}
+            onComposeEmail={handleOpenComposeEmail}
+            onScheduleMeeting={handleOpenScheduleMeeting}
+            onSelectExecutive={(exec) => setSelectedExecForInteraction(exec)}
+          />
+        )}
+
+        {/* BUSINESS INTELLIGENCE VIEWS */}
+        {activeTab === 'radar' && (
+          <OpportunityRadarView
+            executives={finalAppState.executives}
+            events={finalAppState.events}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+            onComposeEmail={handleOpenComposeEmail}
+            onOpenInteraction={(exec) => setSelectedExecForInteraction(exec)}
+          />
+        )}
+
+        {activeTab === 'health' && (
+          <RelationshipHealthView
+            executives={finalAppState.executives}
+            events={finalAppState.events}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+            onComposeEmail={handleOpenComposeEmail}
+            onOpenInteraction={(exec) => setSelectedExecForInteraction(exec)}
+          />
+        )}
+
+        {activeTab === 'journey' && (
+          <ExecutiveJourneyView
+            executives={finalAppState.executives}
+            onUpdateStage={async (execId, newStage) => {
+              await handleEditExecutive(execId, { relationshipStage: newStage });
+            }}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+            onComposeEmail={handleOpenComposeEmail}
+          />
+        )}
+
+        {activeTab === 'company_influence' && (
+          <CompanyInfluenceView
+            companies={finalAppState.companies || []}
+            executives={finalAppState.executives}
+            events={finalAppState.events}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+            onComposeEmail={handleOpenComposeEmail}
+          />
+        )}
+
+        {activeTab === 'opportunities' && (
+          <OpportunityTrackerView
+            executives={finalAppState.executives}
+            onSaveOpportunity={async (opp) => {
+              await handleAddOpportunity(opp.executiveId, opp);
+            }}
+            onUpdateOpportunity={async (execId, oppId, data) => {
+              await handleUpdateOpportunity(execId, oppId, data);
+            }}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+          />
+        )}
+
+        {activeTab === 'alerts' && (
+          <LostOpportunityAlertsView
+            executives={finalAppState.executives}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+            onComposeEmail={handleOpenComposeEmail}
+            onOpenInteraction={(exec) => setSelectedExecForInteraction(exec)}
+          />
+        )}
+
+        {activeTab === 'network' && (
+          <NetworkConnectionsView
+            executives={finalAppState.executives}
+            events={finalAppState.events}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+            onComposeEmail={handleOpenComposeEmail}
+          />
+        )}
+
+        {activeTab === 'bi_analytics' && (
+          <OpportunityAnalyticsView
+            executives={finalAppState.executives}
+            events={finalAppState.events}
+          />
+        )}
+
+        {activeTab === 'matching' && (
+          <EventRecommendationView
+            executives={finalAppState.executives}
+            events={finalAppState.events}
+            recommendations={finalAppState.recommendations}
+            onTriggerRecommendations={handleTriggerRecommendations}
+            onNavigateToInvitation={handleNavigateToInvitation}
+          />
+        )}
+
+        {activeTab === 'invitations' && (
+          <InvitationGeneratorView
+            state={finalAppState}
+            session={session}
+            onGenerateInvitation={handleGenerateInvitation}
+            onSaveInvitation={handleSaveInvitation}
+            onUpdateStatus={handleUpdateInvitationStatus}
+            onDeleteInvitation={handleDeleteInvitation}
+            onNavigateToTab={(tabId) => setActiveTab(tabId)}
+            onAddInteractionNote={handleAddInteractionNote}
+          />
+        )}
+
+        {activeTab === 'events' && (
+          <EventManagementView
+            events={finalAppState.events}
+            executives={finalAppState.executives}
+            invitations={finalAppState.invitations}
+            onAddEvent={handleAddEvent}
+            onEditEvent={handleEditEvent}
+            onDeleteEvent={handleDeleteEvent}
+            userRole={session.userRole}
+          />
+        )}
+
+        {activeTab === 'knowledge' && (
+          <KnowledgeCenterView />
+        )}
+
+        {activeTab === 'reports' && (
+          <ReportsView state={finalAppState} />
+        )}
+
+        {activeTab === 'settings' && (
+          <SettingsView
+            settings={finalAppState.settings}
+            onSaveSettings={handleSaveSettings}
+            onResetDatabase={handleResetDatabase}
+            userRole={session.userRole}
+          />
+        )}
+      </main>
+
+      {/* GLOBAL DATABASE OPERATIONAL MODALS */}
+      <AddExecutiveModal
+        isOpen={isAddExecModalOpen}
+        executives={finalAppState.executives}
+        onClose={() => {
+          setIsAddExecModalOpen(false);
+          setSelectedExecForEdit(null);
+        }}
+        initialData={selectedExecForEdit}
+        onSave={async (data) => {
+          if (selectedExecForEdit) {
+            await handleEditExecutive(selectedExecForEdit.id, data);
+          } else {
+            await handleAddExecutive(data);
+          }
+        }}
+      />
+
+      <AddEventModal
+        isOpen={isAddEventModalOpen}
+        onClose={() => setIsAddEventModalOpen(false)}
+        onSave={async (data) => {
+          await handleAddEvent(data);
+        }}
+      />
+
+      <InteractionHistoryModal
+        isOpen={Boolean(selectedExecForInteraction)}
+        executive={selectedExecForInteraction}
+        session={session}
+        onClose={() => setSelectedExecForInteraction(null)}
+        onAddNote={handleAddInteractionNote}
+      />
+
+      {composeEmailExecutive && (
+        <ComposeEmailModal
+          executive={composeEmailExecutive}
+          session={session}
+          onClose={() => setComposeEmailExecutive(null)}
+          onSendEmail={async (execId, subject, body) => {
+            await handleAddInteractionNote(execId, 'Email', `Sent Email: ${subject}\n\n${body}`);
+            setComposeEmailExecutive(null);
+          }}
+        />
+      )}
+
+      {selectedExecForMeeting && (
+        <ScheduleMeetingModal
+          executive={selectedExecForMeeting}
+          session={session}
+          onClose={() => setSelectedExecForMeeting(null)}
+          onScheduleMeeting={async (execId, meetingData) => {
+            await handleScheduleMeetingSubmit(execId, meetingData);
+            setSelectedExecForMeeting(null);
+          }}
+        />
+      )}
+
+      {selected360Executive && (
+        <Executive360Modal
+          executive={selected360Executive}
+          events={finalAppState.events}
+          allExecutives={finalAppState.executives}
+          onClose={() => setSelected360Executive(null)}
+          onComposeEmail={handleOpenComposeEmail}
+          onScheduleMeeting={handleOpenScheduleMeeting}
+          onOpenHistory={(exec) => setSelectedExecForInteraction(exec)}
+          onAddNote={handleAddInteractionNote}
+          onSaveOpportunity={async (opp) => {
+            await handleAddOpportunity(opp.executiveId, opp);
+          }}
+          onUpdateExecutive={async (execId, data) => {
+            await handleEditExecutive(execId, data);
+          }}
+        />
+      )}
+    </div>
+  );
+}
