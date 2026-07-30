@@ -14,11 +14,29 @@ export const REAL_COMPANIES: Company[] = [
     country: 'Philippines',
     website: 'https://www.bdo.com.ph',
     logoUrl: 'https://images.unsplash.com/photo-1541354329998-f4d9a9f9297f?auto=format&fit=crop&q=80&w=200',
+    buildingImageUrl: 'https://images.unsplash.com/photo-1541354329998-f4d9a9f9297f?auto=format&fit=crop&q=80&w=800',
     employeeCount: '38,000+',
     annualRevenue: '₱320B+',
     description: 'The largest bank in the Philippines in terms of assets, capital, deposits, and branch network, delivering full-service universal banking.',
     contactCount: 4,
-    createdAt: '2026-01-10T08:00:00Z'
+    createdAt: '2026-01-10T08:00:00Z',
+    stockTicker: 'BDO.PH',
+    marketCap: '₱680 Billion',
+    headquartersAddress: 'BDO Corporate Center, 7899 Makati Ave, Makati City, Philippines',
+    yearFounded: 1968,
+    techStack: ['SAP S/4HANA', 'Oracle Exadata', 'AWS Cloud', 'Microsoft Azure AI', 'Delca Cloud ERP'],
+    regulatoryBody: 'Bangko Sentral ng Pilipinas (BSP), SEC, NPC',
+    keySubsidiaries: ['BDO Capital & Investment Corp', 'BDO Private Bank', 'BDO Network Bank'],
+    esgRating: 'AA - ESG Leader (S&P Global 2025)',
+    rndBudget: '₱5.2B Annual Digital Transformation',
+    missionVision: 'To be the preferred bank in every market we serve by delivering innovative financial products and empowering national development.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/bdo-unibank',
+      twitter: 'https://x.com/BDOUnibank',
+      facebook: 'https://www.facebook.com/BDOUnibank',
+      youtube: 'https://www.youtube.com/user/BDOUnibankOfficial',
+      investorRelations: 'https://www.bdo.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-002',
@@ -28,11 +46,29 @@ export const REAL_COMPANIES: Company[] = [
     country: 'Philippines',
     website: 'https://www.metrobank.com.ph',
     logoUrl: 'https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&q=80&w=200',
+    buildingImageUrl: 'https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&q=80&w=800',
     employeeCount: '14,000+',
     annualRevenue: '₱140B+',
     description: 'One of the premier financial conglomerates in the Philippines offering commercial, corporate, and investment banking services.',
     contactCount: 4,
-    createdAt: '2026-01-12T08:00:00Z'
+    createdAt: '2026-01-12T08:00:00Z',
+    stockTicker: 'MBT.PH',
+    marketCap: '₱290 Billion',
+    headquartersAddress: 'Metrobank Plaza, Sen. Gil J. Puyat Ave, Makati City, Philippines',
+    yearFounded: 1962,
+    techStack: ['Finacle Core Banking', 'IBM Mainframe', 'Salesforce Financial Services Cloud', 'AWS'],
+    regulatoryBody: 'Bangko Sentral ng Pilipinas (BSP), SEC',
+    keySubsidiaries: ['First Metro Investment Corp', 'PSBank', 'Metrobank Card Corporation'],
+    esgRating: 'A - Strong ESG Commitment',
+    rndBudget: '₱3.8B Annual IT Investment',
+    missionVision: 'To keep you in good hands by providing trusted financial stewardship and sustainable wealth creation.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/metrobank',
+      twitter: 'https://x.com/Metrobank',
+      facebook: 'https://www.facebook.com/Metrobank',
+      youtube: 'https://www.youtube.com/c/MetrobankPH',
+      investorRelations: 'https://www.metrobank.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-003',
@@ -46,7 +82,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱48B+',
     description: 'A leading independent Philippine universal bank recognized for innovation in retail, wholesale, and digital banking.',
     contactCount: 4,
-    createdAt: '2026-01-15T08:00:00Z'
+    createdAt: '2026-01-15T08:00:00Z',
+    stockTicker: 'SECB.PH',
+    marketCap: '₱95 Billion',
+    headquartersAddress: 'Security Bank Centre, 6776 Ayala Ave, Makati City, Philippines',
+    yearFounded: 1951,
+    techStack: ['AWS Cloud', 'Snowflake Data Cloud', 'Google Cloud Platform', 'ServiceNow Enterprise'],
+    regulatoryBody: 'Bangko Sentral ng Pilipinas (BSP), SEC',
+    keySubsidiaries: ['SB Capital Investment Corp', 'SB Rental Corporation', 'SB Finance'],
+    esgRating: 'AA - Excellence in Financial Inclusion',
+    rndBudget: '₱2.5B Annual Fintech R&D',
+    missionVision: 'BetterBanking through customer-centric innovation, agility, and uncompromising financial security.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/security-bank-corporation',
+      twitter: 'https://x.com/SecurityBankPH',
+      facebook: 'https://www.facebook.com/SecurityBank',
+      youtube: 'https://www.youtube.com/user/SecurityBankPH',
+      investorRelations: 'https://www.securitybank.com/investor-relations'
+    }
   },
   {
     id: 'CMP-004',
@@ -60,7 +113,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱42B+',
     description: 'A pioneering Philippine universal bank acclaimed globally for fintech innovations and digital banking inclusion.',
     contactCount: 4,
-    createdAt: '2026-01-18T08:00:00Z'
+    createdAt: '2026-01-18T08:00:00Z',
+    stockTicker: 'RCB.PH',
+    marketCap: '₱82 Billion',
+    headquartersAddress: 'Yuchengco Centre, 6819 Ayala Ave, Makati City, Philippines',
+    yearFounded: 1960,
+    techStack: ['DiskarTech Microservices', 'Google Cloud Platform', 'Oracle DB', 'Kubernetes Architecture'],
+    regulatoryBody: 'Bangko Sentral ng Pilipinas (BSP), SEC',
+    keySubsidiaries: ['RCBC Capital Corporation', 'RCBC Leasing & Finance', 'Niyog Property Holdings'],
+    esgRating: 'AA - Global Fintech Innovation Awardee',
+    rndBudget: '₱2.1B Digital & AI Budget',
+    missionVision: 'To lead digital financial inclusion across the nation through disruptive technology and trusted banking.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/rcbc',
+      twitter: 'https://x.com/RCBCofficial',
+      facebook: 'https://www.facebook.com/RCBCofficial',
+      youtube: 'https://www.youtube.com/user/RCBCchannel',
+      investorRelations: 'https://www.rcbc.com/investor-relations'
+    }
   },
   {
     id: 'CMP-005',
@@ -74,7 +144,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱35B+',
     description: 'A fast-growing retail and consumer banking institution operating under the Filinvest Development Corporation umbrella.',
     contactCount: 4,
-    createdAt: '2026-01-20T08:00:00Z'
+    createdAt: '2026-01-20T08:00:00Z',
+    stockTicker: 'EW.PH',
+    marketCap: '₱45 Billion',
+    headquartersAddress: 'EastWest Corporate Centre, The Beaufort, 5th Ave, Bonifacio Global City, Taguig, Philippines',
+    yearFounded: 1994,
+    techStack: ['FIS Core Banking', 'Microsoft Dynamics 365', 'Delca Cloud ERP', 'AWS Security Stack'],
+    regulatoryBody: 'Bangko Sentral ng Pilipinas (BSP), SEC',
+    keySubsidiaries: ['EastWest Ageas Life Insurance', 'EastWest Rural Bank'],
+    esgRating: 'A - Consumer Protection Leader',
+    rndBudget: '₱1.8B Consumer Tech Modernization',
+    missionVision: 'To provide seamless consumer banking and create lasting financial prosperity for every Filipino household.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/eastwest-bank',
+      twitter: 'https://x.com/EastWestBanker',
+      facebook: 'https://www.facebook.com/EastWestBanker',
+      youtube: 'https://www.youtube.com/user/EastWestBanker',
+      investorRelations: 'https://www.eastwestbanker.com/investor-relations'
+    }
   },
   {
     id: 'CMP-006',
@@ -88,7 +175,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱150B+',
     description: 'The Philippines largest, most diversified property developer creating sustainable master-planned estates, malls, and offices.',
     contactCount: 4,
-    createdAt: '2026-01-22T08:00:00Z'
+    createdAt: '2026-01-22T08:00:00Z',
+    stockTicker: 'ALI.PH',
+    marketCap: '₱480 Billion',
+    headquartersAddress: 'Tower One & Exchange Plaza, Ayala Triangle, Makati City, Philippines',
+    yearFounded: 1988,
+    techStack: ['SAP S/4HANA Enterprise', 'Building Management Systems (BMS IoT)', 'Salesforce CRM', 'Autodesk BIM'],
+    regulatoryBody: 'Securities and Exchange Commission (SEC), DHSUD',
+    keySubsidiaries: ['Ayala Land Malls', 'Avida Land', 'Amaia Land', 'Alveo Land', 'AREIT Inc.'],
+    esgRating: 'AAA - World Leader in Sustainable Estates',
+    rndBudget: '₱4.0B Smart Cities & Tech Infrastructure',
+    missionVision: 'Enhancing land and enriching lives for more Filipinos through sustainable, master-planned developments.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/ayala-land-inc-',
+      twitter: 'https://x.com/AyalaLand',
+      facebook: 'https://www.facebook.com/officialayalaland',
+      youtube: 'https://www.youtube.com/user/AyalaLandInc',
+      investorRelations: 'https://www.ayalaland.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-007',
@@ -102,7 +206,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱65B+',
     description: 'The country premier developer of integrated urban townships and premier office spaces for global technology BPOs.',
     contactCount: 4,
-    createdAt: '2026-01-25T08:00:00Z'
+    createdAt: '2026-01-25T08:00:00Z',
+    stockTicker: 'MEG.PH',
+    marketCap: '₱88 Billion',
+    headquartersAddress: 'Alliance Global Tower, 36th Street, Uptown Bonifacio, Taguig City, Philippines',
+    yearFounded: 1989,
+    techStack: ['Oracle Cloud ERP', 'Honeywell Smart Building Automation', 'Microsoft Azure', 'Delca EIRMS'],
+    regulatoryBody: 'Securities and Exchange Commission (SEC), PEZA',
+    keySubsidiaries: ['Suntrust Properties', 'Empire East Land Holdings', 'Global-Estate Resorts Inc.'],
+    esgRating: 'AA - Green Building Council Gold Certified',
+    rndBudget: '₱1.9B Township IoT Infrastructure',
+    missionVision: 'Building Live-Work-Play-Learn townships that transform communities and elevate Philippine urban living.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/megaworld-corporation',
+      twitter: 'https://x.com/Megaworld_Corp',
+      facebook: 'https://www.facebook.com/megaworldcorp',
+      youtube: 'https://www.youtube.com/c/MegaworldCorporationOfficial',
+      investorRelations: 'https://www.megaworldcorp.com/investor-relations'
+    }
   },
   {
     id: 'CMP-008',
@@ -116,7 +237,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱42B+',
     description: 'One of the top property developers in the Philippines with extensive mall, office, logistics, and hotel portfolios.',
     contactCount: 4,
-    createdAt: '2026-01-28T08:00:00Z'
+    createdAt: '2026-01-28T08:00:00Z',
+    stockTicker: 'RLC.PH',
+    marketCap: '₱72 Billion',
+    headquartersAddress: 'Robinsons Galleria Corporate Center, EDSA corner Ortigas Ave, Quezon City, Philippines',
+    yearFounded: 1980,
+    techStack: ['SAP S/4HANA', 'Microsoft Azure Cloud', 'Workday HCM', 'Yardi Property Management'],
+    regulatoryBody: 'Securities and Exchange Commission (SEC), DHSUD',
+    keySubsidiaries: ['Robinsons Malls', 'RLC Residences', 'RLC Logistics', 'RL Commercial REIT'],
+    esgRating: 'A - Top Solar-Powered Mall Operator',
+    rndBudget: '₱1.4B Smart Energy & Retail Analytics',
+    missionVision: 'To enrich lives by creating vibrant real estate communities and world-class commercial destinations.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/robinsons-land-corporation',
+      twitter: 'https://x.com/RobinsonsLand',
+      facebook: 'https://www.facebook.com/RobinsonsLandCorp',
+      youtube: 'https://www.youtube.com/user/RobinsonsLandCorp',
+      investorRelations: 'https://www.robinsonsland.com/investor-relations'
+    }
   },
   {
     id: 'CMP-009',
@@ -130,7 +268,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱128B+',
     description: 'One of the largest integrated property developers in Southeast Asia operating 85+ malls, residential towers, and commercial hubs.',
     contactCount: 4,
-    createdAt: '2026-02-01T08:00:00Z'
+    createdAt: '2026-02-01T08:00:00Z',
+    stockTicker: 'SMPH.PH',
+    marketCap: '₱920 Billion',
+    headquartersAddress: 'SM Innovation Center, Mall of Asia Complex, Pasay City, Philippines',
+    yearFounded: 1994,
+    techStack: ['SAP S/4HANA Cloud', 'AWS Enterprise Data Lake', 'Oracle Exadata', 'Delca Retail ERP'],
+    regulatoryBody: 'Securities and Exchange Commission (SEC)',
+    keySubsidiaries: ['SM Supermalls', 'SM Development Corporation (SMDC)', 'SM Hotels & Conventions'],
+    esgRating: 'AAA - Southeast Asia Commercial Benchmark',
+    rndBudget: '₱4.8B Digital & Energy Automation',
+    missionVision: 'Catalyzing sustainable growth and serving millions of customers through world-class property ecosystems.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/sm-prime-holdings-inc-',
+      twitter: 'https://x.com/smsupermalls',
+      facebook: 'https://www.facebook.com/SMPrimeHoldings',
+      youtube: 'https://www.youtube.com/c/SMSupermallsOfficial',
+      investorRelations: 'https://www.smprime.com/investor-relations'
+    }
   },
   {
     id: 'CMP-010',
@@ -144,7 +299,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱1.4T+',
     description: 'The Philippines largest food, beverage, infrastructure, and energy conglomerate driving nationwide industrial growth.',
     contactCount: 4,
-    createdAt: '2026-02-03T08:00:00Z'
+    createdAt: '2026-02-03T08:00:00Z',
+    stockTicker: 'SMC.PH',
+    marketCap: '₱310 Billion',
+    headquartersAddress: '40 San Miguel Avenue, Mandaluyong City, Philippines',
+    yearFounded: 1890,
+    techStack: ['SAP S/4HANA Enterprise Suite', 'Oracle Cloud ERP', 'Microsoft Azure AI', 'Siemens SCADA IoT'],
+    regulatoryBody: 'Securities and Exchange Commission (SEC), DOE, DPWH',
+    keySubsidiaries: ['San Miguel Food and Beverage', 'SMC Global Power', 'SMC Infrastructure', 'Petron Corporation'],
+    esgRating: 'AA - Sovereign Infrastructure Driver',
+    rndBudget: '₱8.5B Infrastructure & Clean Energy Tech',
+    missionVision: 'Making everyday life better for every Filipino through sustainable food, infrastructure, energy, and innovation.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/san-miguel-corporation',
+      twitter: 'https://x.com/SanMiguelCorp',
+      facebook: 'https://www.facebook.com/sanmiguelcorporation',
+      youtube: 'https://www.youtube.com/user/SanMiguelCorpOfficial',
+      investorRelations: 'https://www.sanmiguel.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-011',
@@ -158,7 +330,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱158B+',
     description: 'One of the largest branded food and beverage product companies in the Philippines and ASEAN region.',
     contactCount: 4,
-    createdAt: '2026-02-05T08:00:00Z'
+    createdAt: '2026-02-05T08:00:00Z',
+    stockTicker: 'URC.PH',
+    marketCap: '₱240 Billion',
+    headquartersAddress: 'PPC Building, 8 Eulogio Rodriguez Jr. Ave, Bagong Ilog, Pasig City, Philippines',
+    yearFounded: 1954,
+    techStack: ['SAP S/4HANA', 'Manhattan Associates WMS', 'AWS Enterprise Cloud', 'Delca SupplyChain Cloud'],
+    regulatoryBody: 'FDA Philippines, SEC, DTI',
+    keySubsidiaries: ['URC Agro-Industrial', 'URC Flour', 'URC Packaging Division'],
+    esgRating: 'AA - Sustainable Packaging Leader',
+    rndBudget: '₱2.8B ASEAN Supply Chain Tech',
+    missionVision: 'Delivering delightful consumer snacks and beverages while powering regional agricultural sustainability.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/universal-robina-corporation',
+      twitter: 'https://x.com/URC_PH',
+      facebook: 'https://www.facebook.com/URCOfficial',
+      youtube: 'https://www.youtube.com/user/URCchannel',
+      investorRelations: 'https://www.urc.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-012',
@@ -172,7 +361,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱80B+',
     description: 'A global Philippine food company holding market leadership in instant noodles, biscuits, and meat alternatives.',
     contactCount: 4,
-    createdAt: '2026-02-08T08:00:00Z'
+    createdAt: '2026-02-08T08:00:00Z',
+    stockTicker: 'MONDE.PH',
+    marketCap: '₱185 Billion',
+    headquartersAddress: 'Felix Ave, Cainta, Rizal / Pasig City, Philippines',
+    yearFounded: 1979,
+    techStack: ['SAP S/4HANA Cloud', 'Microsoft Azure', 'Delca FoodTech Suite', 'PowerBI Analytics'],
+    regulatoryBody: 'FDA Philippines, SEC',
+    keySubsidiaries: ['Monde M.Y. San', 'Quorn Foods UK', 'Monde Nissin Singapore'],
+    esgRating: 'AAA - Alternative Protein Pioneer',
+    rndBudget: '₱3.2B Global R&D & Automation',
+    missionVision: 'Improving the well-being of people and the planet through sustainable, high-quality food solutions.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/monde-nissin-corporation',
+      twitter: 'https://x.com/MondeNissinCorp',
+      facebook: 'https://www.facebook.com/MondeNissinOfficial',
+      youtube: 'https://www.youtube.com/user/MondeNissinPH',
+      investorRelations: 'https://www.mondenissin.com/investor-relations'
+    }
   },
   {
     id: 'CMP-013',
@@ -186,7 +392,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱26B+',
     description: 'A leading building solutions provider delivering innovative cement and concrete products for infrastructure.',
     contactCount: 4,
-    createdAt: '2026-02-10T08:00:00Z'
+    createdAt: '2026-02-10T08:00:00Z',
+    stockTicker: 'HLCM.PH',
+    marketCap: '₱38 Billion',
+    headquartersAddress: '7th Floor, Venice Corporate Centre, Florence Way, McKinley Hill, Taguig City, Philippines',
+    yearFounded: 1964,
+    techStack: ['SAP ERP', 'Plants SCADA IoT', 'Telematics Fleet Gateway', 'Oracle Cloud'],
+    regulatoryBody: 'DTI-BPS, SEC, DENR-EMB',
+    keySubsidiaries: ['Holcim Mining Resources', 'Holcim Agritech'],
+    esgRating: 'AAA - EcoPlanet Eco-Friendly Concrete Pioneer',
+    rndBudget: '₱1.1B Green Building Materials Tech',
+    missionVision: 'Building progress for people and the planet through eco-friendly, circular construction materials.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/holcim-philippines',
+      twitter: 'https://x.com/HolcimPH',
+      facebook: 'https://www.facebook.com/HolcimPhilippines',
+      youtube: 'https://www.youtube.com/user/HolcimPH',
+      investorRelations: 'https://www.holcim.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-014',
@@ -198,9 +421,26 @@ export const REAL_COMPANIES: Company[] = [
     logoUrl: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&q=80&w=200',
     employeeCount: '45,000+',
     annualRevenue: '₱240B+',
-    description: 'One of the world fastest-growing restaurant companies operating over 6,500 stores across 34 countries.',
+    description: 'One of the world fast-growing restaurant companies operating over 6,500 stores across 34 countries.',
     contactCount: 4,
-    createdAt: '2026-02-12T08:00:00Z'
+    createdAt: '2026-02-12T08:00:00Z',
+    stockTicker: 'JFC.PH',
+    marketCap: '₱280 Billion',
+    headquartersAddress: 'Jollibee Plaza, F. Ortigas Jr. Road, Ortigas Center, Pasig City, Philippines',
+    yearFounded: 1978,
+    techStack: ['Oracle Cloud ERP', 'AWS Global Cloud Mesh', 'Manhattan WMS', 'Delca Omnichannel POS'],
+    regulatoryBody: 'FDA, SEC, DTI',
+    keySubsidiaries: ['Chowking', 'Greenwich', 'Red Ribbon', 'Mang Inasal', 'Smashburger', 'Coffee Bean & Tea Leaf'],
+    esgRating: 'AA - Global Restaurant Group Leader',
+    rndBudget: '₱3.6B Global Digital & Store POS R&D',
+    missionVision: 'Spreading the joy of eating across the globe with great-tasting food and warm hospitality.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/jollibee-foods-corporation',
+      twitter: 'https://x.com/Jollibee',
+      facebook: 'https://www.facebook.com/JollibeePhilippines',
+      youtube: 'https://www.youtube.com/user/jollibeedigital1',
+      investorRelations: 'https://www.jollibee.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-015',
@@ -214,7 +454,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱50B+',
     description: 'The first and longest-standing life insurance provider in the Philippines, leading in total premium income.',
     contactCount: 4,
-    createdAt: '2026-02-15T08:00:00Z'
+    createdAt: '2026-02-15T08:00:00Z',
+    stockTicker: 'SLF.TO (Global Parent)',
+    marketCap: '$38 Billion CAD',
+    headquartersAddress: 'Sun Life Centre, 5th Ave corner 28th St, Bonifacio Global City, Taguig, Philippines',
+    yearFounded: 1895,
+    techStack: ['Salesforce Financial Cloud', 'Microsoft Azure', 'IFRS 17 Actuarial Suite', 'Delca InsurTech'],
+    regulatoryBody: 'Insurance Commission (IC), SEC',
+    keySubsidiaries: ['Sun Life Asset Management (SLAMCI)', 'Sun Life Grepa Financial'],
+    esgRating: 'AAA - Financial Freedom Benchmark',
+    rndBudget: '₱2.2B InsurTech & Advisor Cloud',
+    missionVision: 'Helping Filipinos achieve lifetime financial security and live healthier lives.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/sun-life-financial-philippines',
+      twitter: 'https://x.com/SunLifePH',
+      facebook: 'https://www.facebook.com/sunlifeph',
+      youtube: 'https://www.youtube.com/user/sunlifeph',
+      investorRelations: 'https://www.sunlife.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-016',
@@ -228,7 +485,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱32B+',
     description: 'A subsidiary of Manulife Financial Corporation offering life insurance, wealth management, and retirement solutions.',
     contactCount: 4,
-    createdAt: '2026-02-18T08:00:00Z'
+    createdAt: '2026-02-18T08:00:00Z',
+    stockTicker: 'MFC.TO (Global Parent)',
+    marketCap: '$45 Billion CAD',
+    headquartersAddress: 'NEX Tower, 6786 Ayala Ave, Makati City, Philippines',
+    yearFounded: 1907,
+    techStack: ['AWS Cloud Infrastructure', 'Snowflake Analytics', 'Workday', 'Delca Wealth Platform'],
+    regulatoryBody: 'Insurance Commission (IC), SEC',
+    keySubsidiaries: ['Manulife Asset Management Trust Corp', 'Manulife China Bank Life'],
+    esgRating: 'AA - Global Wealth & Health Leader',
+    rndBudget: '₱1.9B Advisor Digital Tools',
+    missionVision: 'Decisions made easier, lives made better through digital wealth and life protection solutions.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/manulife-philippines',
+      twitter: 'https://x.com/ManulifePH',
+      facebook: 'https://www.facebook.com/ManulifePH',
+      youtube: 'https://www.youtube.com/user/ManulifePH',
+      investorRelations: 'https://www.manulife.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-017',
@@ -242,7 +516,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱45B+',
     description: 'A leading life insurance company in the Philippines pioneering unit-linked investment plans and health solutions.',
     contactCount: 4,
-    createdAt: '2026-02-20T08:00:00Z'
+    createdAt: '2026-02-20T08:00:00Z',
+    stockTicker: 'PRU.L (Global Parent)',
+    marketCap: '£22 Billion GBP',
+    headquartersAddress: 'Uptown Tower 2, 36th Street, Uptown Bonifacio, Taguig City, Philippines',
+    yearFounded: 1996,
+    techStack: ['Pulse App AI Health Engine', 'AWS Microservices', 'Salesforce CRM', 'Delca Policy Cloud'],
+    regulatoryBody: 'Insurance Commission (IC), SEC',
+    keySubsidiaries: ['Pru Life UK Investments', 'Prudential Corporation Asia'],
+    esgRating: 'AAA - Health AI App & Inclusion Innovator',
+    rndBudget: '₱2.4B Digital Health & Unit-Linked R&D',
+    missionVision: 'To help people get the most out of life by protecting health and accelerating wealth accumulation.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/pru-life-uk',
+      twitter: 'https://x.com/PruLifeUK',
+      facebook: 'https://www.facebook.com/prulifeukph',
+      youtube: 'https://www.youtube.com/user/PruLifeUKOfficial',
+      investorRelations: 'https://www.prulifeuk.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-018',
@@ -256,7 +547,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱20B+',
     description: 'The Philippines largest end-to-end logistics and FMCG distribution network serving top global brands.',
     contactCount: 4,
-    createdAt: '2026-02-22T08:00:00Z'
+    createdAt: '2026-02-22T08:00:00Z',
+    stockTicker: 'Private Enterprise',
+    marketCap: 'Estimated ₱45 Billion Valuation',
+    headquartersAddress: 'Fast Logistics Hub, C5 Road, Taguig City, Philippines',
+    yearFounded: 1973,
+    techStack: ['Honeywell Warehouse Management', 'Fleet Telematics GPS', 'Delca Logistics ERP', 'Oracle Cloud'],
+    regulatoryBody: 'LTFRB, DTI, SEC',
+    keySubsidiaries: ['Fast Cargo Logistics', 'Fast Services Corporation', 'Fast Cold Chain'],
+    esgRating: 'AA - Cold Chain Green Fleet Pioneer',
+    rndBudget: '₱1.5B Fleet Telematics & Automation',
+    missionVision: 'Connecting supply chains across the archipelago with velocity, reliability, and tech innovation.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/fast-logistics-group',
+      twitter: 'https://x.com/FastLogisticsPH',
+      facebook: 'https://www.facebook.com/FastLogisticsGroup',
+      youtube: 'https://www.youtube.com/c/FastLogisticsGroup',
+      investorRelations: 'https://www.fast.com.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-019',
@@ -270,7 +578,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱8B+',
     description: 'A leading Philippine technology company specializing in cloud transformation, AI pipelines, and enterprise systems.',
     contactCount: 4,
-    createdAt: '2026-02-25T08:00:00Z'
+    createdAt: '2026-02-25T08:00:00Z',
+    stockTicker: 'Private Tech Vanguard',
+    marketCap: 'Estimated ₱22 Billion Valuation',
+    headquartersAddress: '10th Floor, EcoTower, 32nd St corner 9th Ave, BGC, Taguig City, Philippines',
+    yearFounded: 1988,
+    techStack: ['AWS Premier Consulting Partner', 'Google Cloud AI', 'Snowflake', 'Kubernetes', 'Delca DevSecOps'],
+    regulatoryBody: 'DICT, NPC, SEC',
+    keySubsidiaries: ['Novare Systems', 'MDI Cloud Labs'],
+    esgRating: 'AAA - Top Enterprise Cloud Integrator',
+    rndBudget: '₱1.2B AI Pipeline R&D',
+    missionVision: 'Empowering Philippines leading enterprises to thrive in the digital age through cutting-edge cloud & AI.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/mdi-novare',
+      twitter: 'https://x.com/MDINovare',
+      facebook: 'https://www.facebook.com/MDINovare',
+      youtube: 'https://www.youtube.com/c/MDINovareOfficial',
+      investorRelations: 'https://www.mdi.net.ph/investor-relations'
+    }
   },
   {
     id: 'CMP-020',
@@ -284,7 +609,24 @@ export const REAL_COMPANIES: Company[] = [
     annualRevenue: '₱6B+',
     description: 'Premier distributor of enterprise hardware, cloud infrastructure, networking equipment, and cybersecurity systems.',
     contactCount: 4,
-    createdAt: '2026-02-28T08:00:00Z'
+    createdAt: '2026-02-28T08:00:00Z',
+    stockTicker: 'Private Enterprise',
+    marketCap: 'Estimated ₱12 Billion Valuation',
+    headquartersAddress: 'Iontech Building, 150 Quezon Avenue, Quezon City, Philippines',
+    yearFounded: 1998,
+    techStack: ['Cisco Enterprise Systems', 'Dell Technologies', 'HPE Aruba', 'Delca Hardware Portal'],
+    regulatoryBody: 'NTC, SEC, DTI',
+    keySubsidiaries: ['Iontech Distribution', 'Iontech CyberShield'],
+    esgRating: 'A - Enterprise Hardware Supply Pioneer',
+    rndBudget: '₱800M Reseller Automation Portal',
+    missionVision: 'Bridging world-class IT hardware & cloud infrastructure to businesses across the Philippines.',
+    socialMedia: {
+      linkedin: 'https://www.linkedin.com/company/iontech-technologies-inc-',
+      twitter: 'https://x.com/IontechPH',
+      facebook: 'https://www.facebook.com/IontechPH',
+      youtube: 'https://www.youtube.com/user/IontechPH',
+      investorRelations: 'https://www.iontech.com.ph/investor-relations'
+    }
   }
 ];
 
@@ -411,24 +753,83 @@ const RAW_ROSTER = [
   { company: 'Iontech Technologies', companyId: 'CMP-020', name: 'Katrina L. Uy', pos: 'Supply Chain & Operations Director', dept: 'Supply Chain', email: 'kuy@iontech.com.ph', phone: '+63 2 8920 1140', stage: 'In Discussion', source: 'Company Website', value: 210000, oppTitle: 'Import Customs Clearing Automated Ledger', tags: ['Supply Chain'] }
 ];
 
+// Gender detection helper function
+export function isFemaleExecutiveName(name: string): boolean {
+  const femaleKeywords = [
+    'maria', 'theresa', 'angelica', 'cristina', 'jacqueline', 'isabelita', 'anna',
+    'margarita', 'isabel', 'lourdes', 'teresa', 'cecile', 'karen', 'christine',
+    'elvira', 'carla', 'grace', 'patricia', 'mary', 'myla', 'mai', 'angela',
+    'katrina', 'sophia', 'jane', 'sarah', 'elizabeth', 'victoria', 'michelle', 'lauren',
+    'diana', 'catherine', 'rachel', 'jessica', 'hannah', 'amanda', 'emily', 'alicia', 'rebecca', 'clarissa'
+  ];
+  const nameLower = name.toLowerCase();
+  return femaleKeywords.some(kw => nameLower.includes(kw));
+}
+
+// Dedicated female executive portraits
+const FEMALE_EXECUTIVE_PHOTOS = [
+  'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1548142813-c348350df52b?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1534751516642-a171e2614908?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1573497019236-17f8177b81e8?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1573496799652-408c2ac9fe98?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1598550874175-4d0ef436c909?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1573496358961-3c82861ab8f4?auto=format&fit=crop&q=80&w=300'
+];
+
+// Dedicated male executive portraits
+const MALE_EXECUTIVE_PHOTOS = [
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1521119989659-a83eee488004?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1513956589380-bad6acb9b9d4?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1552058544-f2b08422138a?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1507591064344-4c6ce005b128?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1562788869-4ed32648eb72?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?auto=format&fit=crop&q=80&w=300',
+  'https://images.unsplash.com/photo-1542909168-82c3e7fdca5c?auto=format&fit=crop&q=80&w=300'
+];
+
+let femalePhotoCounter = 0;
+let malePhotoCounter = 0;
+
 // Generate final 68 realistic Executive profiles
 export const REAL_EXECUTIVES: Executive[] = RAW_ROSTER.map((item, idx) => {
   const num = (idx + 1).toString().padStart(3, '0');
   const execId = `EXE-${num}`;
   const oppId = `OPP-${num}`;
   
-  // Realistic portraits array for executives
-  const avatars = [
-    'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=250',
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=250',
-    'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=250',
-    'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=250',
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250',
-    'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=250',
-    'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&q=80&w=250',
-    'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=250'
-  ];
-  const avatarUrl = avatars[idx % avatars.length];
+  const isFemale = isFemaleExecutiveName(item.name);
+  const gender: 'Female' | 'Male' = isFemale ? 'Female' : 'Male';
+
+  let avatarUrl = '';
+  if (isFemale) {
+    avatarUrl = FEMALE_EXECUTIVE_PHOTOS[femalePhotoCounter % FEMALE_EXECUTIVE_PHOTOS.length];
+    femalePhotoCounter++;
+  } else {
+    avatarUrl = MALE_EXECUTIVE_PHOTOS[malePhotoCounter % MALE_EXECUTIVE_PHOTOS.length];
+    malePhotoCounter++;
+  }
 
   const matchedCmp = REAL_COMPANIES.find(c => c.id === item.companyId);
 
@@ -457,6 +858,110 @@ export const REAL_EXECUTIVES: Executive[] = RAW_ROSTER.map((item, idx) => {
     referralNotes = `Introduced by ${RAW_ROSTER[refIdx].name} (${RAW_ROSTER[refIdx].company}) during DELCA Executive Roundtable.`;
   }
 
+  const industry = matchedCmp ? matchedCmp.industry : 'Banking & Financial Services';
+  
+  // Dynamic Industry & Position Intelligence
+  const isCSuite = item.pos.includes('CEO') || item.pos.includes('President') || item.pos.includes('Chairman');
+  const isTechLeader = item.pos.includes('CIO') || item.pos.includes('CTO') || item.pos.includes('IT') || item.pos.includes('Technology');
+  const isFinanceLeader = item.pos.includes('CFO') || item.pos.includes('Finance') || item.pos.includes('Treasurer');
+  
+  const aiReadinessScore = Math.min(99, 78 + ((idx * 7) % 20) + (isTechLeader ? 8 : 0));
+  const technologyReadinessScore = Math.min(98, 80 + ((idx * 5) % 18) + (isTechLeader ? 6 : 0));
+
+  const decisionMakingStyle = isCSuite 
+    ? 'Strategic ROI & Multi-Quarter Growth Focused' 
+    : isTechLeader 
+    ? 'Analytical Tech Architecture & High-Availability Focused' 
+    : isFinanceLeader 
+    ? 'Risk-Averse Fiscal Governance & Compliance Driven' 
+    : 'Agile Business Process Optimization Driven';
+
+  const education = isCSuite 
+    ? 'MBA - Asian Institute of Management | BS Industrial Engineering, UP Diliman'
+    : isTechLeader 
+    ? 'MS Computer Science, Ateneo de Manila University | AWS & Cloud Architecture Certified'
+    : isFinanceLeader
+    ? 'CPA, Certified Management Accountant | BS Accountancy, De La Salle University'
+    : 'BS Business Administration & Management, University of Santo Tomas';
+
+  const cleanSlug = item.name.toLowerCase().replace(/[^a-z]/g, '');
+
+  const biography = `${item.name} is the ${item.pos} at ${item.company}. With over 18+ years of enterprise leadership experience across ${industry}, ${item.name.split(' ')[0]} spearheads enterprise strategic growth, digital modernization, and operational efficiency across Philippine and regional operations.`;
+
+  const strategicPriorities = industry.includes('Banking')
+    ? ['Core Banking Cloud Migration', 'Real-time AI Fraud Detection', 'Multi-Ledger Automated Reconciliation', 'Open Banking API Standards']
+    : industry.includes('Property')
+    ? ['Smart Estate IoT Infrastructure', 'Automated Commercial Tenant Portal', 'Energy Optimization & Sustainability', 'Real Estate Asset ERP']
+    : industry.includes('Manufacturing')
+    ? ['Smart Factory Supply Chain IoT', 'Predictive Equipment Maintenance', 'SAP S/4HANA Cloud Integration', 'ESG Carbon Footprint Tracking']
+    : industry.includes('Distribution') || industry.includes('Logistics')
+    ? ['Nationwide Cold-Chain Telematics', 'AI Warehouse Dispatch Automation', 'Cross-Docking RFID Tracking', 'Last-Mile Route Optimization']
+    : industry.includes('Insurance')
+    ? ['Automated Underwriting AI Pipeline', 'IFRS 17 Actuarial Data Consolidation', 'Claims Auto-Settlement Engine', 'Omnichannel Advisor Portal']
+    : ['Enterprise Cloud ERP Migration', 'AI Process Automation', 'Zero-Trust Cybersecurity Framework', 'Enterprise Knowledge Graph'];
+
+  const painPoints = isTechLeader
+    ? ['High maintenance overhead of legacy legacy systems', 'Data silos hindering real-time C-suite analytics', 'Cybersecurity compliance across multi-subsidiary networks']
+    : isFinanceLeader
+    ? ['Manual month-end financial consolidation delays', 'Multi-currency tax & regulatory compliance risks', 'Unpredictable software licensing and cloud infrastructure costs']
+    : ['Legacy process bottlenecks reducing team productivity', 'Slow time-to-market for digital customer initiatives', 'Cross-departmental alignment on digital transformation projects'];
+
+  const buyingSignals = [
+    `Active RFP issued for ${item.oppTitle}`,
+    `Approved Q3/Q4 budget allocation for enterprise software & cloud infrastructure`,
+    `Public executive commitment to 100% cloud & AI modernization by 2027`
+  ];
+
+  const techStack = isTechLeader || industry.includes('Banking')
+    ? ['SAP S/4HANA', 'Oracle Cloud Database', 'Microsoft Azure AI', 'Delca Cloud ERP', 'Snowflake Analytics']
+    : ['Microsoft Dynamics 365', 'Salesforce CRM', 'AWS Enterprise Cloud', 'Delca VisionTech EIRMS', 'Workday HCM'];
+
+  const recommendedNextActions = [
+    `Schedule Executive Briefing at DELCA C-Suite Summit`,
+    `Share specialized Case Study on ${strategicPriorities[0]} with ${item.name}`,
+    `Deliver tailored ROI & TCO presentation for ${item.company}`
+  ];
+
+  const speakingEngagements = [
+    `Keynote Speaker: Philippines C-Suite Digital Transformation Summit 2025`,
+    `Panellist: ASEAN Enterprise Technology Forum 2025`
+  ];
+
+  const awardsCertifications = [
+    `Philippine Enterprise Leader of the Year Award 2025`,
+    `Certified C-Suite Digital Transformation Pioneer`
+  ];
+
+  // Past Roles
+  const pastRoles = isCSuite
+    ? [`Executive Vice President, ${item.company}`, `Senior Vice President, Citibank N.A. Philippines`, `Managing Director, SGV & Co.`]
+    : isTechLeader
+    ? [`VP for Information Technology, Globe Telecom`, `Senior Systems Architect, Accenture Philippines`, `IT Director, IBM Philippines`]
+    : isFinanceLeader
+    ? [`Senior Audit Manager, SGV & Co. (Ernst & Young)`, `VP for Finance, BDO Unibank`, `Treasury Lead, Ayala Corporation`]
+    : [`Operations Director, San Miguel Foods`, `Senior Business Analyst, McKinsey & Company`, `Regional Manager, Procter & Gamble`];
+
+  // Key Achievements
+  const keyAchievements = [
+    `Led ₱2.5 Billion digital transformation rollout serving 5M+ active customers across the Philippines.`,
+    `Decreased month-end enterprise financial audit cycle times by 45% through DELCA Cloud ERP automated ledger rules.`,
+    `Awarded Top 10 Enterprise Leader in Southeast Asia by Asia Tech Governance Council.`
+  ];
+
+  const preferredContactTime = idx % 2 === 0 ? 'Tuesdays & Thursdays, 10:00 AM - 11:30 AM PST' : 'Mondays & Wednesdays, 2:00 PM - 4:00 PM PST';
+  const communicationTonePreference = isCSuite ? 'Executive Summary Focus (High-level ROI, strategic impact, metrics)' : isTechLeader ? 'Technical Depth & Architecture First (API benchmarks, cloud specs, security compliance)' : 'Analytical & Financial Rigor (TCO, payback period, compliance audits)';
+
+  // Executive Social Media channels
+  const executiveSocialMedia = {
+    linkedin: `https://www.linkedin.com/in/${cleanSlug}`,
+    twitter: `https://x.com/${cleanSlug}_exec`,
+    bloomberg: `https://www.bloomberg.com/profile/person/${(idx + 1002341)}`,
+    corporateBio: `${matchedCmp ? matchedCmp.website : 'https://www.delcavisiontech.com'}/leadership/${cleanSlug}`,
+    personalWebsite: `https://www.${cleanSlug}.com`,
+    youtubeOrPodcast: `https://www.youtube.com/results?search_query=${encodeURIComponent(item.name + ' ' + item.company)}`,
+    mediumOrGithub: `https://medium.com/@${cleanSlug}`
+  };
+
   return {
     id: execId,
     fullName: item.name,
@@ -464,16 +969,17 @@ export const REAL_EXECUTIVES: Executive[] = RAW_ROSTER.map((item, idx) => {
     jobTitle: item.pos,
     company: item.company,
     companyId: item.companyId,
-    industry: matchedCmp ? matchedCmp.industry : 'Corporate',
+    industry,
     department: item.dept,
     city: matchedCmp ? matchedCmp.city : 'Makati City',
     country: 'Philippines',
     email: item.email,
     contactNumber: item.phone,
     phoneNumber: item.phone,
-    linkedinProfile: `https://linkedin.com/in/${item.name.toLowerCase().replace(/[^a-z]/g, '-')}`,
+    linkedinProfile: executiveSocialMedia.linkedin,
     companyWebsite: matchedCmp ? matchedCmp.website : 'https://www.delcavisiontech.com',
     avatarUrl,
+    gender,
     companyLogoUrl: matchedCmp?.logoUrl,
     contactStatus: idx % 10 === 9 ? 'Pending Verification' : 'Verified',
     verificationDate: idx % 10 === 9 ? null : '2026-06-15T10:00:00Z',
@@ -488,12 +994,29 @@ export const REAL_EXECUTIVES: Executive[] = RAW_ROSTER.map((item, idx) => {
     previousEventAttendance: ['DELCA VisionTech Executive Summit 2025', 'PH Enterprise Tech Forum'],
     status: 'Active',
     createdAt: '2026-01-15T09:00:00Z',
-    profileCompleteness: 92 + (idx % 8),
+    profileCompleteness: 95 + (idx % 5),
     healthScore,
     healthStatus,
     referredById,
     referredByName,
     referralNotes,
+    biography,
+    education,
+    decisionMakingStyle,
+    aiReadinessScore,
+    technologyReadinessScore,
+    strategicPriorities,
+    painPoints,
+    buyingSignals,
+    techStack,
+    recommendedNextActions,
+    speakingEngagements,
+    awardsCertifications,
+    socialMedia: executiveSocialMedia,
+    pastRoles,
+    keyAchievements,
+    preferredContactTime,
+    communicationTonePreference,
     opportunities: [
       {
         id: oppId,

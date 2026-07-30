@@ -14,18 +14,33 @@ export const STAGE_DEFAULTS: Record<BusinessOpportunityStage, StageRules> = {
   },
   'Qualified': {
     assignedStaff: 'David Tan',
-    probability: 40,
-    daysToClose: 45,
+    probability: 35,
+    daysToClose: 50,
   },
-  'Proposal Sent': {
+  'Discovery': {
     assignedStaff: 'Sophia Reyes',
+    probability: 45,
+    daysToClose: 40,
+  },
+  'Solution Presentation': {
+    assignedStaff: 'Johnathan Vance',
     probability: 60,
     daysToClose: 30,
   },
+  'Proposal Sent': {
+    assignedStaff: 'Sophia Reyes',
+    probability: 70,
+    daysToClose: 20,
+  },
   'Negotiation': {
     assignedStaff: 'Johnathan Vance',
-    probability: 80,
+    probability: 85,
     daysToClose: 14,
+  },
+  'Contract Review': {
+    assignedStaff: 'Elena Rostova',
+    probability: 95,
+    daysToClose: 7,
   },
   'Won': {
     assignedStaff: 'Elena Rostova',

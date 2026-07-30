@@ -487,7 +487,7 @@ const DEFAULT_LOGS: ActivityLog[] = [
   },
   {
     id: 'LOG-002',
-    userRole: 'Sales Team',
+    userRole: 'Sales',
     userName: 'Jane Marie Baluna',
     action: 'Verified contact profile for Victoria Sterling (Apex Logistics).',
     timestamp: new Date('2026-07-15T10:00:00Z').toISOString()

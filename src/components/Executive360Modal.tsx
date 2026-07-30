@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import RelationshipIntelligenceGraph from './RelationshipIntelligenceGraph';
 import { 
   X, 
   Mail, 
@@ -23,6 +24,7 @@ import {
   MessageSquare,
   ExternalLink,
   PhoneCall,
+  GitFork,
   CalendarPlus,
   History,
   Paperclip,
@@ -41,7 +43,8 @@ import {
   Tag,
   MapPin,
   ChevronRight,
-  Zap
+  Zap,
+  BrainCircuit
 } from 'lucide-react';
 import { Executive, DELCAEvent, BusinessOpportunity, InteractionNote, ExecutiveDocument, RelationshipStage, EXECUTIVE_JOURNEY_STAGES, OPPORTUNITY_STAGES } from '../types';
 import { calculateRelationshipHealthScore, getNetworkConnections, getReferralChain, calculateProfileCompleteness } from '../lib/contactUtils';
@@ -54,6 +57,8 @@ interface Executive360ModalProps {
   onComposeEmail: (exec: Executive) => void;
   onScheduleMeeting?: (exec: Executive) => void;
   onOpenHistory?: (exec: Executive) => void;
+  onOpenPersonaBuilder?: (exec: Executive) => void;
+  onOpenAccountIntelligence?: (exec: Executive) => void;
   onAddNote: (execId: string, noteText: string, noteType: any) => void;
   onSaveOpportunity: (opp: BusinessOpportunity) => void;
   onUpdateExecutive?: (execId: string, data: Partial<Executive>) => void;
@@ -67,11 +72,13 @@ export default function Executive360Modal({
   onComposeEmail,
   onScheduleMeeting,
   onOpenHistory,
+  onOpenPersonaBuilder,
+  onOpenAccountIntelligence,
   onAddNote,
   onSaveOpportunity,
   onUpdateExecutive
 }: Executive360ModalProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'meetings' | 'events' | 'opportunities' | 'documents' | 'notes' | 'referrals'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'graph' | 'timeline' | 'meetings' | 'events' | 'opportunities' | 'documents' | 'notes' | 'referrals'>('overview');
   
   // Timeline Form State
   const [newNoteText, setNewNoteText] = useState('');
@@ -334,11 +341,31 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
               </select>
             </div>
 
+            {onOpenAccountIntelligence && (
+              <button
+                onClick={() => onOpenAccountIntelligence(executive)}
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-navy-950 font-bold text-xs flex items-center space-x-1.5 shadow-lg shadow-cyan-500/25 transition-all"
+              >
+                <BrainCircuit className="w-4 h-4 text-navy-950 animate-pulse" />
+                <span>Account Intelligence Profile</span>
+              </button>
+            )}
+
+            {onOpenPersonaBuilder && (
+              <button
+                onClick={() => onOpenPersonaBuilder(executive)}
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-500 via-indigo-600 to-cyan-500 hover:from-purple-400 hover:to-cyan-400 text-white text-xs font-bold flex items-center space-x-1.5 shadow-lg shadow-purple-500/25 transition-all"
+              >
+                <Sparkles className="w-3.5 h-3.5 animate-pulse text-cyan-200" />
+                <span>Persona Builder Agent</span>
+              </button>
+            )}
+
             <button
               onClick={handleGenerateBrief}
-              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white text-xs font-bold flex items-center space-x-1.5 shadow-md shadow-purple-500/20 transition-all"
+              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center space-x-1.5 transition-all"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               <span>AI Brief</span>
             </button>
 
@@ -466,6 +493,16 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
           </button>
 
           <button
+            onClick={() => setActiveTab('graph')}
+            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
+              activeTab === 'graph' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <GitFork className="w-3.5 h-3.5" />
+            <span>Relationship Graph</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('timeline')}
             className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
               activeTab === 'timeline' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
@@ -539,9 +576,108 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
         {/* WORKSPACE TAB BODY */}
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6 text-xs text-slate-300 custom-scrollbar bg-slate-900/60">
           
+          {/* TAB GRAPH: RELATIONSHIP GRAPH */}
+          {activeTab === 'graph' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <h4 className="text-xs font-mono uppercase text-cyan-400 font-bold flex items-center space-x-2">
+                  <GitFork className="w-4 h-4 text-cyan-400" />
+                  <span>Executive Business Relationship Intelligence Network</span>
+                </h4>
+                <span className="text-[10px] font-mono text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded border border-purple-500/30 font-bold">
+                  INTERACTIVE STAKEHOLDER GRAPH
+                </span>
+              </div>
+              <RelationshipIntelligenceGraph
+                mode="executive"
+                focusExecutiveId={executive.id}
+                focusCompanyName={executive.company}
+                executives={allExecutives}
+                events={events}
+                onComposeEmail={onComposeEmail}
+                onScheduleMeeting={onScheduleMeeting}
+              />
+            </div>
+          )}
+
           {/* TAB 1: 360° OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              {/* EXECUTIVE BRIEFING BANNER */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-navy-950 via-slate-900 to-navy-950 border border-amber-500/40 shadow-xl space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                  <div className="flex items-center space-x-2">
+                    <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400">
+                      <Sparkles className="w-4 h-4 animate-pulse" />
+                    </div>
+                    <div>
+                      <h3 className="font-display font-extrabold text-sm text-white flex items-center space-x-2">
+                        <span>AI Executive Briefing</span>
+                        <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          REAL-TIME INTELLIGENCE
+                        </span>
+                      </h3>
+                      <p className="text-[11px] text-slate-400 font-mono">Consolidated Executive Summary & Strategic Engagement Playbook</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2 text-[10px] font-mono">
+                    <span className="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 font-bold">
+                      Profile Completeness: {completeness}%
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-bold">
+                      Health: {health.score}% ({health.status})
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                  {/* 1. Who the Executive is & Leadership Role */}
+                  <div className="p-3 rounded-xl bg-navy-900/80 border border-white/5 space-y-1">
+                    <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase block">1. Executive & Leadership Role</span>
+                    <p className="text-slate-200 text-[11px] leading-relaxed">
+                      <strong className="text-white">{executive.fullName}</strong> serves as <strong className="text-cyan-300">{executive.position || executive.jobTitle}</strong> at <strong className="text-slate-100">{executive.company}</strong> ({executive.industry || 'Enterprise'}). Driving C-Suite operational roadmap and technology procurement.
+                    </p>
+                  </div>
+
+                  {/* 2. Company Priorities */}
+                  <div className="p-3 rounded-xl bg-navy-900/80 border border-white/5 space-y-1">
+                    <span className="text-[10px] font-mono text-purple-400 font-bold uppercase block">2. Strategic Company Priorities</span>
+                    <p className="text-slate-200 text-[11px] leading-relaxed">
+                      {(executive.strategicPriorities && executive.strategicPriorities.length > 0)
+                        ? executive.strategicPriorities.slice(0, 2).join(' • ')
+                        : 'Core ERP cloud migration, automated financial reconciliation, and AI governance protocol.'}
+                    </p>
+                  </div>
+
+                  {/* 3. Current Business Opportunities */}
+                  <div className="p-3 rounded-xl bg-navy-900/80 border border-white/5 space-y-1">
+                    <span className="text-[10px] font-mono text-emerald-400 font-bold uppercase block">3. Business Opportunities</span>
+                    <p className="text-slate-200 text-[11px] leading-relaxed">
+                      {opportunities.length > 0
+                        ? `${opportunities.length} active deal(s) totaling $${totalOppValue.toLocaleString()} in commercial pipeline.`
+                        : 'Identified $250k+ ERP Modernization & AI Intelligence integration opportunity.'}
+                    </p>
+                  </div>
+
+                  {/* 4. Recommended Engagement Strategy */}
+                  <div className="p-3 rounded-xl bg-navy-900/80 border border-white/5 space-y-1 md:col-span-2">
+                    <span className="text-[10px] font-mono text-amber-300 font-bold uppercase block">4. Recommended DELCA Engagement Strategy</span>
+                    <p className="text-slate-200 text-[11px] leading-relaxed">
+                      Present a 15-minute executive ROI brief emphasizing zero-downtime ERP connectors and BSP/SEC compliance frameworks, paired with a personal VIP Summit invitation.
+                    </p>
+                  </div>
+
+                  {/* 5. Recommended Next Action */}
+                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 space-y-1">
+                    <span className="text-[10px] font-mono text-emerald-400 font-bold uppercase block">5. Recommended Next Action</span>
+                    <p className="text-emerald-200 font-bold text-[11px] leading-relaxed">
+                      {executive.recommendedNextActions?.[0] || 'Schedule ERP Discovery session & transmit personalized briefing.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               {/* TOP STATS CARDS */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Health Rating */}
@@ -597,6 +733,317 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
                   <p className="text-[10px] text-slate-400">{opportunities.length} Active Opportunities</p>
                 </div>
               </div>
+
+              {/* AI STRATEGIC INTELLIGENCE & PERSONA PROFILE */}
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-navy-950 via-slate-900 to-navy-900 border border-purple-500/30 space-y-5 shadow-xl relative overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                  <div className="flex items-center space-x-2">
+                    <div className="p-2 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold font-display text-white">AI Persona & Strategic Customer Intelligence</h3>
+                      <p className="text-[10px] text-slate-400 font-mono">Agentic AI Synthesized Executive & Industry Profile</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-3 text-xs font-mono">
+                    <div className="flex items-center space-x-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
+                      <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>AI Readiness: <strong>{executive.aiReadinessScore || 88}%</strong></span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300">
+                      <Building2 className="w-3.5 h-3.5 text-indigo-400" />
+                      <span>Tech Maturity: <strong>{executive.technologyReadinessScore || 90}%</strong></span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* BIOGRAPHY & BACKGROUND */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="md:col-span-2 space-y-2 bg-slate-950/60 p-4 rounded-xl border border-white/5">
+                    <span className="text-[10px] font-mono text-purple-400 uppercase font-bold tracking-wider block">Executive Background & Biography</span>
+                    <p className="text-xs text-slate-200 leading-relaxed">
+                      {executive.biography || `${executive.fullName} serves as ${executive.position} at ${executive.company}. A seasoned C-suite decision maker overseeing digital transformation, cloud architecture, and organizational modernization.`}
+                    </p>
+                  </div>
+
+                  <div className="space-y-3 bg-slate-950/60 p-4 rounded-xl border border-white/5">
+                    <div>
+                      <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold tracking-wider block mb-1">Education & Credentials</span>
+                      <p className="text-xs text-slate-300 font-mono">
+                        {executive.education || 'MBA / Senior Executive Leadership Degree'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] font-mono text-amber-400 uppercase font-bold tracking-wider block mb-1">Decision-Making Profile</span>
+                      <p className="text-xs text-amber-300 font-medium">
+                        {executive.decisionMakingStyle || 'Strategic ROI & High-Efficiency Focused'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* GRID OF STRATEGIC FACTORS */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Strategic Priorities */}
+                  <div className="p-3.5 rounded-xl bg-navy-950/80 border border-cyan-500/20 space-y-2">
+                    <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold flex items-center space-x-1">
+                      <Tag className="w-3 h-3" />
+                      <span>Strategic Priorities</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {(executive.strategicPriorities || ['Cloud Core ERP', 'AI Process Automation', 'Data Modernization']).map((p, idx) => (
+                        <span key={idx} className="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 text-[10px] font-medium">
+                          {p}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Pain Points */}
+                  <div className="p-3.5 rounded-xl bg-navy-950/80 border border-amber-500/20 space-y-2">
+                    <span className="text-[10px] font-mono text-amber-400 uppercase font-bold flex items-center space-x-1">
+                      <AlertTriangle className="w-3 h-3" />
+                      <span>Key Pain Points</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {(executive.painPoints || ['Legacy System Costs', 'Data Silos Across Branches']).map((p, idx) => (
+                        <span key={idx} className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-200 text-[10px]">
+                          {p}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Buying Signals */}
+                  <div className="p-3.5 rounded-xl bg-navy-950/80 border border-emerald-500/20 space-y-2">
+                    <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold flex items-center space-x-1">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Buying Signals</span>
+                    </span>
+                    <div className="space-y-1">
+                      {(executive.buyingSignals || ['Active RFP Issued', 'Approved Modernization Budget']).map((b, idx) => (
+                        <p key={idx} className="text-[10px] text-emerald-300 flex items-start space-x-1">
+                          <span className="text-emerald-400 font-bold shrink-0">•</span>
+                          <span>{b}</span>
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Tech Stack */}
+                  <div className="p-3.5 rounded-xl bg-navy-950/80 border border-purple-500/20 space-y-2">
+                    <span className="text-[10px] font-mono text-purple-400 uppercase font-bold flex items-center space-x-1">
+                      <Briefcase className="w-3 h-3" />
+                      <span>Current Tech Environment</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {(executive.techStack || ['SAP S/4HANA', 'Azure Cloud', 'Delca EIRMS']).map((t, idx) => (
+                        <span key={idx} className="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/30 text-purple-200 text-[10px] font-mono">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* RECOMMENDED NEXT BEST ACTIONS & RECOGNITION */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                  {/* Next Best Actions */}
+                  <div className="p-3.5 rounded-xl bg-slate-950/70 border border-cyan-500/30 space-y-2">
+                    <span className="text-[10px] font-mono text-cyan-300 uppercase font-bold flex items-center space-x-1">
+                      <Zap className="w-3 h-3 text-cyan-400" />
+                      <span>AI Recommended Next Best Actions</span>
+                    </span>
+                    <div className="space-y-1.5">
+                      {(executive.recommendedNextActions || [
+                        'Invite to DELCA C-Suite Summit at Solaire Resort',
+                        'Send customized ROI Case Study for Multi-Ledger Automation',
+                        'Schedule 1-on-1 Architecture Deep Dive Meeting'
+                      ]).map((act, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-2 rounded bg-white/5 hover:bg-cyan-500/10 text-xs transition-all">
+                          <span className="text-slate-200 font-medium">{act}</span>
+                          <button 
+                            onClick={() => onComposeEmail(executive)}
+                            className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500 hover:text-navy-950 text-[10px] font-mono font-bold transition-all shrink-0 ml-2"
+                          >
+                            Execute
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Public Engagements & Awards */}
+                  <div className="p-3.5 rounded-xl bg-slate-950/70 border border-white/10 space-y-2">
+                    <span className="text-[10px] font-mono text-indigo-300 uppercase font-bold flex items-center space-x-1">
+                      <Award className="w-3 h-3 text-indigo-400" />
+                      <span>Speaking Engagements & Industry Leadership</span>
+                    </span>
+                    <div className="space-y-1.5 text-xs text-slate-300">
+                      {(executive.speakingEngagements || ['Keynote Speaker at PH Tech Banking Forum 2025']).map((spk, idx) => (
+                        <p key={idx} className="flex items-start space-x-1.5">
+                          <span className="text-indigo-400">🎤</span>
+                          <span>{spk}</span>
+                        </p>
+                      ))}
+                      {(executive.awardsCertifications || ['Certified C-Suite Digital Leader']).map((awd, idx) => (
+                        <p key={idx} className="flex items-start space-x-1.5 text-amber-300">
+                          <span>🏆</span>
+                          <span>{awd}</span>
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+                {/* PUBLIC PROFILES, CAREER HISTORY & COMMUNICATION STYLE */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                  {/* Public Social & Media Profiles */}
+                  <div className="p-4 rounded-xl bg-slate-950/80 border border-blue-500/30 space-y-3">
+                    <span className="text-[10px] font-mono text-blue-300 uppercase font-bold flex items-center space-x-1.5">
+                      <Globe className="w-3.5 h-3.5 text-blue-400" />
+                      <span>LinkedIn & Verified Public Social Profiles</span>
+                    </span>
+
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      {executive.linkedinProfile && (
+                        <a
+                          href={executive.linkedinProfile.startsWith('http') ? executive.linkedinProfile : `https://${executive.linkedinProfile}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-bold flex items-center space-x-1.5 transition-all"
+                        >
+                          <Linkedin className="w-3.5 h-3.5 text-blue-400" />
+                          <span>LinkedIn</span>
+                          <ExternalLink className="w-3 h-3 text-blue-400" />
+                        </a>
+                      )}
+
+                      {executive.socialMedia?.twitter && (
+                        <a
+                          href={executive.socialMedia.twitter.startsWith('http') ? executive.socialMedia.twitter : `https://${executive.socialMedia.twitter}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-bold flex items-center space-x-1.5 transition-all"
+                        >
+                          <Globe className="w-3.5 h-3.5 text-sky-400" />
+                          <span>Twitter / X</span>
+                          <ExternalLink className="w-3 h-3 text-sky-400" />
+                        </a>
+                      )}
+
+                      {executive.socialMedia?.bloomberg && (
+                        <a
+                          href={executive.socialMedia.bloomberg.startsWith('http') ? executive.socialMedia.bloomberg : `https://${executive.socialMedia.bloomberg}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold flex items-center space-x-1.5 transition-all"
+                        >
+                          <Briefcase className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Bloomberg Profile</span>
+                          <ExternalLink className="w-3 h-3 text-amber-400" />
+                        </a>
+                      )}
+
+                      {executive.socialMedia?.corporateBio && (
+                        <a
+                          href={executive.socialMedia.corporateBio.startsWith('http') ? executive.socialMedia.corporateBio : `https://${executive.socialMedia.corporateBio}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold flex items-center space-x-1.5 transition-all"
+                        >
+                          <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>Corporate Bio</span>
+                          <ExternalLink className="w-3 h-3 text-emerald-400" />
+                        </a>
+                      )}
+
+                      {executive.socialMedia?.youtubeOrPodcast && (
+                        <a
+                          href={executive.socialMedia.youtubeOrPodcast.startsWith('http') ? executive.socialMedia.youtubeOrPodcast : `https://${executive.socialMedia.youtubeOrPodcast}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-300 font-bold flex items-center space-x-1.5 transition-all"
+                        >
+                          <Award className="w-3.5 h-3.5 text-red-400" />
+                          <span>Podcasts & Interviews</span>
+                          <ExternalLink className="w-3 h-3 text-red-400" />
+                        </a>
+                      )}
+
+                      {executive.companyWebsite && (
+                        <a
+                          href={executive.companyWebsite.startsWith('http') ? executive.companyWebsite : `https://${executive.companyWebsite}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold flex items-center space-x-1.5 transition-all"
+                        >
+                          <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>Company Web</span>
+                          <ExternalLink className="w-3 h-3 text-cyan-400" />
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="pt-2 border-t border-white/5 space-y-1">
+                      <span className="text-[10px] font-mono text-slate-400 uppercase">Communication & Style Preferences</span>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="p-2 rounded bg-navy-900 border border-white/5">
+                          <span className="text-[10px] text-slate-400 font-mono block">Preferred Tone:</span>
+                          <span className="text-cyan-300 font-bold">{executive.communicationTonePreference || 'Concise, Data-Driven & Professional'}</span>
+                        </div>
+                        <div className="p-2 rounded bg-navy-900 border border-white/5">
+                          <span className="text-[10px] text-slate-400 font-mono block">Best Contact Time:</span>
+                          <span className="text-emerald-300 font-bold">{executive.preferredContactTime || 'Tuesday - Thursday Morning (9 AM - 11 AM)'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Career History & Key Achievements */}
+                  <div className="p-4 rounded-xl bg-slate-950/80 border border-purple-500/30 space-y-3">
+                    <span className="text-[10px] font-mono text-purple-300 uppercase font-bold flex items-center space-x-1.5">
+                      <Briefcase className="w-3.5 h-3.5 text-purple-400" />
+                      <span>Career History & Key Milestones</span>
+                    </span>
+
+                    <div className="space-y-2 text-xs">
+                      <div>
+                        <span className="text-[10px] font-mono text-slate-400 uppercase block mb-1">Previous Roles & Experience</span>
+                        <div className="space-y-1">
+                          {(executive.pastRoles || [
+                            `Former VP of Technology Solutions @ ${executive.company}`,
+                            'Senior Enterprise Systems Architect @ Global Tech Consultants'
+                          ]).map((role, idx) => (
+                            <div key={idx} className="flex items-center space-x-2 text-slate-200">
+                              <span className="text-purple-400 font-bold">•</span>
+                              <span>{role}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-white/5">
+                        <span className="text-[10px] font-mono text-slate-400 uppercase block mb-1">Career Achievements</span>
+                        <div className="space-y-1">
+                          {(executive.keyAchievements || [
+                            'Spearheaded $50M+ Cloud Core ERP modernization',
+                            'Decreased system downtime by 99.9% across enterprise branches'
+                          ]).map((ach, idx) => (
+                            <div key={idx} className="flex items-center space-x-2 text-amber-300">
+                              <span className="text-amber-400">🏆</span>
+                              <span>{ach}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
               {/* TWO COLUMN OVERVIEW */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1112,17 +1559,24 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
                         </div>
                       </div>
 
-                      <a
-                        href="#"
-                        onClick={e => {
-                          e.preventDefault();
-                          alert(`Downloading ${doc.title}...`);
+                      <button
+                        onClick={() => {
+                          const content = `DELCA VisionTech Executive Document Repository\nDocument: ${doc.title}\nCategory: ${doc.category}\nExecutive: ${executive.fullName}\nCompany: ${executive.company}\nGenerated: ${new Date().toLocaleDateString()}\n\nConfidential Enterprise Record - DELCA Customer Intelligence Platform`;
+                          const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `${doc.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(url);
                         }}
-                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-cyan-300 font-mono text-xs flex items-center space-x-1 border border-white/5"
+                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-cyan-300 font-mono text-xs flex items-center space-x-1 border border-white/5 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download</span>
-                      </a>
+                      </button>
                     </div>
                   ))
                 )}

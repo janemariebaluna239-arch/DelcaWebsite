@@ -156,8 +156,18 @@ export default function CompanyInfluenceView({
                 className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer hover:bg-white/[0.02]"
               >
                 <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 border border-white/10 flex items-center justify-center font-bold text-cyan-400 font-display text-lg flex-shrink-0">
-                    {comp.name.substring(0, 2).toUpperCase()}
+                  <div className="relative group shrink-0">
+                    <img
+                      src={comp.buildingImageUrl || comp.logoUrl || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=300'}
+                      alt={comp.name}
+                      className="w-12 h-12 rounded-xl object-cover ring-2 ring-cyan-500/40 border border-cyan-400/30 shadow-md"
+                      referrerPolicy="no-referrer"
+                    />
+                    {comp.logoUrl && (
+                      <div className="absolute -bottom-1 -right-1 bg-slate-900/90 p-0.5 rounded-md border border-cyan-500/40">
+                        <img src={comp.logoUrl} alt="Logo" className="w-4 h-4 rounded object-cover" referrerPolicy="no-referrer" />
+                      </div>
+                    )}
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-white flex items-center space-x-2">

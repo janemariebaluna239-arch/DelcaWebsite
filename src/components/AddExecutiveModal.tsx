@@ -42,6 +42,13 @@ export const AddExecutiveModal: React.FC<AddExecutiveModalProps> = ({
   const [referredByName, setReferredByName] = useState('');
   const [referralNotes, setReferralNotes] = useState('');
   const [notes, setNotes] = useState('');
+  const [biography, setBiography] = useState('');
+  const [education, setEducation] = useState('');
+  const [decisionMakingStyle, setDecisionMakingStyle] = useState('Strategic ROI & High-Efficiency Focused');
+  const [aiReadinessScore, setAiReadinessScore] = useState<number>(85);
+  const [strategicPriorities, setStrategicPriorities] = useState('');
+  const [painPoints, setPainPoints] = useState('');
+  const [techStack, setTechStack] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -71,6 +78,13 @@ export const AddExecutiveModal: React.FC<AddExecutiveModalProps> = ({
       setReferredByName(initialData.referredByName || '');
       setReferralNotes(initialData.referralNotes || '');
       setNotes(initialData.notes || '');
+      setBiography(initialData.biography || '');
+      setEducation(initialData.education || '');
+      setDecisionMakingStyle(initialData.decisionMakingStyle || 'Strategic ROI & High-Efficiency Focused');
+      setAiReadinessScore(initialData.aiReadinessScore || 85);
+      setStrategicPriorities((initialData.strategicPriorities || []).join(', '));
+      setPainPoints((initialData.painPoints || []).join(', '));
+      setTechStack((initialData.techStack || []).join(', '));
     } else {
       setFullName('');
       setEmail('');
@@ -96,6 +110,13 @@ export const AddExecutiveModal: React.FC<AddExecutiveModalProps> = ({
       setReferredByName('');
       setReferralNotes('');
       setNotes('');
+      setBiography('');
+      setEducation('');
+      setDecisionMakingStyle('Strategic ROI & High-Efficiency Focused');
+      setAiReadinessScore(85);
+      setStrategicPriorities('Cloud Core Migration, AI Process Automation');
+      setPainPoints('Legacy Mainframe Overhead, Data Silos');
+      setTechStack('SAP S/4HANA, Azure AI, Delca Cloud ERP');
     }
     setError('');
   }, [initialData, isOpen]);
@@ -135,6 +156,21 @@ export const AddExecutiveModal: React.FC<AddExecutiveModalProps> = ({
         .map(s => s.trim())
         .filter(Boolean);
 
+      const parsedPriorities = strategicPriorities
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const parsedPains = painPoints
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const parsedTech = techStack
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+
       await onSave({
         fullName,
         position,
@@ -161,7 +197,20 @@ export const AddExecutiveModal: React.FC<AddExecutiveModalProps> = ({
         referredById: referredById || null,
         referredByName: referredById ? executives.find(e => e.id === referredById)?.fullName || referredByName : referredByName,
         referralNotes,
-        notes
+        notes,
+        biography,
+        education,
+        decisionMakingStyle,
+        aiReadinessScore: Number(aiReadinessScore) || 85,
+        technologyReadinessScore: Math.min(99, Number(aiReadinessScore) + 2),
+        strategicPriorities: parsedPriorities,
+        painPoints: parsedPains,
+        techStack: parsedTech,
+        recommendedNextActions: [
+          `Schedule Executive Briefing at DELCA C-Suite Summit`,
+          `Share specialized Case Study with ${fullName}`,
+          `Deliver tailored ROI & TCO presentation for ${company}`
+        ]
       });
       onClose();
     } catch (err: any) {
@@ -393,6 +442,97 @@ export const AddExecutiveModal: React.FC<AddExecutiveModalProps> = ({
                 onChange={e => setTagsInput(e.target.value)}
                 className="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
               />
+            </div>
+          </div>
+
+          {/* STRATEGIC AI PERSONA INTELLIGENCE SECTION */}
+          <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/30 space-y-3">
+            <h4 className="text-xs font-mono uppercase text-purple-300 font-bold flex items-center space-x-1.5">
+              <TagIcon className="w-3.5 h-3.5 text-purple-400" />
+              <span>AI Persona & Strategic Intelligence Data</span>
+            </h4>
+
+            <div>
+              <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Executive Biography / Summary</label>
+              <textarea
+                rows={2}
+                placeholder="Brief background on executive leadership role, focus areas, and enterprise impact..."
+                value={biography}
+                onChange={e => setBiography(e.target.value)}
+                className="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400 placeholder-slate-600"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Education & Credentials</label>
+                <input
+                  type="text"
+                  placeholder="e.g. MBA Asian Institute of Management"
+                  value={education}
+                  onChange={e => setEducation(e.target.value)}
+                  className="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Decision Making Style</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Strategic ROI & Growth Focused"
+                  value={decisionMakingStyle}
+                  onChange={e => setDecisionMakingStyle(e.target.value)}
+                  className="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">AI Readiness Score (0 - 100)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder="85"
+                  value={aiReadinessScore}
+                  onChange={e => setAiReadinessScore(Number(e.target.value))}
+                  className="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Strategic Priorities (Comma Separated)</label>
+                <input
+                  type="text"
+                  placeholder="Cloud Core Migration, AI Process Automation"
+                  value={strategicPriorities}
+                  onChange={e => setStrategicPriorities(e.target.value)}
+                  className="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Key Pain Points (Comma Separated)</label>
+                <input
+                  type="text"
+                  placeholder="Legacy System Overhead, Data Silos"
+                  value={painPoints}
+                  onChange={e => setPainPoints(e.target.value)}
+                  className="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Current Tech Environment</label>
+                <input
+                  type="text"
+                  placeholder="SAP S/4HANA, Azure Cloud, Delca Cloud"
+                  value={techStack}
+                  onChange={e => setTechStack(e.target.value)}
+                  className="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
             </div>
           </div>
 

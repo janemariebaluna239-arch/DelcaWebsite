@@ -21,6 +21,8 @@ import { Executive, UserSession } from '../types';
 interface ComposeEmailModalProps {
   executive: Executive;
   session: UserSession;
+  initialSubject?: string;
+  initialBody?: string;
   onClose: () => void;
   onSendEmail: (execId: string, subject: string, body: string, status?: string) => Promise<void>;
 }
@@ -28,10 +30,12 @@ interface ComposeEmailModalProps {
 export default function ComposeEmailModal({
   executive,
   session,
+  initialSubject,
+  initialBody,
   onClose,
   onSendEmail
 }: ComposeEmailModalProps) {
-  const [template, setTemplate] = useState('meeting');
+  const [template, setTemplate] = useState(initialSubject ? 'persona' : 'meeting');
   const [useTestEmail, setUseTestEmail] = useState(false);
   const [testEmailAddress, setTestEmailAddress] = useState('janemariebaluna239@gmail.com');
   
@@ -46,6 +50,12 @@ export default function ComposeEmailModal({
     const role = session.userRole || 'Sales Team';
 
     switch (type) {
+      case 'persona':
+        return {
+          subject: initialSubject || `Executive Briefing for ${execName}: DELCA AI-Driven Transformation for ${company}`,
+          body: initialBody || `Dear ${execName},\n\nFollowing our AI Customer Intelligence analysis of ${company}'s strategic digital roadmap in ${industry}, we noted your key C-suite initiatives.\n\nAs ${pos}, driving operational efficiency while modernizing legacy architectures is paramount. DELCA VisionTech offers a high-performance cloud platform designed specifically for Philippine enterprise leaders.\n\nWe would be honored to arrange a brief 15-minute executive briefing with your team.\n\nBest regards,\n\n${sender}\n${role}\nDELCA Enterprise Solutions`
+        };
+
       case 'event':
         return {
           subject: `VIP Invitation for ${execName}: DELCA Executive Leadership Summit 2026`,
@@ -91,9 +101,9 @@ export default function ComposeEmailModal({
     }
   };
 
-  const initialT = getTemplateContent('meeting');
-  const [subject, setSubject] = useState(initialT.subject);
-  const [body, setBody] = useState(initialT.body);
+  const initialT = getTemplateContent(initialSubject ? 'persona' : 'meeting');
+  const [subject, setSubject] = useState(initialSubject || initialT.subject);
+  const [body, setBody] = useState(initialBody || initialT.body);
   const [isSending, setIsSending] = useState(false);
   const [sentSuccess, setSentSuccess] = useState(false);
 
@@ -215,6 +225,7 @@ export default function ComposeEmailModal({
               <label className="text-[10px] font-mono uppercase text-slate-400">Select Communication Template</label>
               <div className="flex flex-wrap gap-1.5">
                 {[
+                  { id: 'persona', label: '✨ Persona AI Copy' },
                   { id: 'meeting', label: 'Meeting Request' },
                   { id: 'event', label: 'Event Invitation' },
                   { id: 'followup', label: 'Follow-up Message' },

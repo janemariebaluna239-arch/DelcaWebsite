@@ -1,6 +1,6 @@
 {
-  "name": "DELCA VisionTech Executive CRM",
-  "description": "Executive Intelligence & Relationship Management System (EIRMS) for DELCA VisionTech Inc., featuring Executive Opportunity Radar, Relationship Health Dashboard, Executive Journey Tracker, Company Influence Mapping, Business Opportunity Pipeline, Attrition Alerts, Network Graphs, and Commercial Analytics.",
+  "name": "DELCA VisionTech Customer Intelligence Platform",
+  "description": "Agentic AI Customer Intelligence Platform for DELCA VisionTech Inc., featuring Executive 360 Profiles, Company Intelligence, Sales Pipeline, AI Event Matching, Relationship Health Scores, and Knowledge Base.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

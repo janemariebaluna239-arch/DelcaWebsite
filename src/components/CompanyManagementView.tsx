@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { exportToExcel, exportToCSV, ExportColumn } from '../lib/exportUtils';
 import { 
   Building2, 
   Search, 
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 import { Executive, Company, DELCAEvent } from '../types';
 import CompanyWorkspaceModal from './CompanyWorkspaceModal';
+import IndustryIntelligenceReportModal from './IndustryIntelligenceReportModal';
 
 interface CompanyManagementViewProps {
   executives: Executive[];
@@ -45,6 +47,7 @@ interface CompanyManagementViewProps {
   onAddInteractionNote?: (execId: string, noteType: any, content: string) => void;
   onUpdateExecutive?: (execId: string, data: Partial<Executive>) => void;
   onNavigateToTab?: (tab: string) => void;
+  onOpenAccountIntelligence?: (exec: Executive) => void;
 }
 
 export default function CompanyManagementView({
@@ -61,7 +64,8 @@ export default function CompanyManagementView({
   onUpdateOpportunity,
   onAddInteractionNote,
   onUpdateExecutive,
-  onNavigateToTab
+  onNavigateToTab,
+  onOpenAccountIntelligence
 }: CompanyManagementViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [industryFilter, setIndustryFilter] = useState('All');
@@ -70,6 +74,10 @@ export default function CompanyManagementView({
 
   // State for active Company Workspace Modal
   const [activeWorkspaceCompany, setActiveWorkspaceCompany] = useState<string | null>(null);
+
+  // State for Industry Intelligence Report Modal
+  const [isIndustryReportOpen, setIsIndustryReportOpen] = useState(false);
+  const [selectedReportIndustry, setSelectedReportIndustry] = useState<string>('Banking & Financial Services');
 
   // Group executives by company and merge with company objects
   const companyMap = new Map<string, {
@@ -124,23 +132,24 @@ export default function CompanyManagementView({
   const totalExecs = executives.length;
   const totalPipelineValue = executives.flatMap(e => e.opportunities || []).reduce((acc, o) => acc + (o.value || 0), 0);
 
+  const companyExportCols: ExportColumn<any>[] = [
+    { key: 'name', label: 'Company Name' },
+    { key: 'industry', label: 'Industry' },
+    { key: 'country', label: 'Headquarters' },
+    { key: 'website', label: 'Website' },
+    { key: 'execCount', label: 'Executive Count', getValue: (c) => c.executives.length },
+    { key: 'verifiedCount', label: 'Verified Contacts', getValue: (c) => c.executives.filter((e: any) => e.contactStatus === 'Verified').length },
+    { key: 'pipelineVal', label: 'Pipeline Value ($)', getValue: (c) => `$${c.executives.flatMap((e: any) => e.opportunities || []).reduce((s: number, o: any) => s + (o.value || 0), 0).toLocaleString()}` },
+  ];
+
+  // Export Companies Excel (.xlsx)
+  const handleExportCompaniesExcel = () => {
+    exportToExcel(filteredCompanies, companyExportCols, 'DELCA_Company_Directory', 'Company Directory');
+  };
+
   // Export Companies CSV
   const handleExportCompaniesCSV = () => {
-    const headers = 'Company Name,Industry,Headquarters,Website,Executive Count,Verified Contacts,Pipeline Value\n';
-    const rows = filteredCompanies.map(c => {
-      const verified = c.executives.filter(e => e.contactStatus === 'Verified').length;
-      const pipeline = c.executives.flatMap(e => e.opportunities || []).reduce((s, o) => s + (o.value || 0), 0);
-      return `"${c.name}","${c.industry}","${c.country}","${c.website}","${c.executives.length}","${verified}","$${pipeline}"`;
-    }).join('\n');
-
-    const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `DELCA_Company_Directory_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToCSV(filteredCompanies, companyExportCols, 'DELCA_Company_Directory');
   };
 
   // Helper for company workspace lookup
@@ -160,13 +169,30 @@ export default function CompanyManagementView({
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => setIsIndustryReportOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-navy-950 font-bold text-xs flex items-center space-x-1.5 shadow-lg shadow-cyan-500/20 transition-all"
+          >
+            <Globe className="w-4 h-4 text-navy-950" />
+            <span>Industry Intelligence Report</span>
+          </button>
+
+          <button
+            onClick={handleExportCompaniesExcel}
+            className="px-4 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center space-x-1.5 transition-all shadow-sm"
+            title="Export company directory to Excel with auto-widened columns"
+          >
+            <Download className="w-4 h-4 text-emerald-400" />
+            <span>Export Excel (.xlsx)</span>
+          </button>
+
           <button
             onClick={handleExportCompaniesCSV}
             className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-sm"
           >
             <Download className="w-4 h-4 text-cyan-400" />
-            <span>Export Directory (CSV)</span>
+            <span>Export CSV</span>
           </button>
         </div>
       </div>
@@ -288,18 +314,19 @@ export default function CompanyManagementView({
                 <div>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center space-x-3.5 min-w-0">
-                      {comp.logoUrl ? (
+                      <div className="relative group shrink-0">
                         <img 
-                          src={comp.logoUrl} 
-                          alt={comp.name} 
-                          className="w-14 h-14 rounded-2xl object-cover border border-cyan-500/30 shrink-0 bg-navy-950 shadow-md" 
+                          src={comp.info?.buildingImageUrl || comp.logoUrl || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=400'} 
+                          alt={`${comp.name} Building`} 
+                          className="w-14 h-14 rounded-2xl object-cover border border-cyan-500/40 shrink-0 bg-navy-950 shadow-md ring-2 ring-cyan-500/30" 
                           referrerPolicy="no-referrer"
                         />
-                      ) : (
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/30 border border-cyan-400/40 flex items-center justify-center text-cyan-300 font-display font-black text-lg shrink-0 shadow-md">
-                          {comp.name.substring(0, 2).toUpperCase()}
-                        </div>
-                      )}
+                        {comp.logoUrl && (
+                          <div className="absolute -bottom-1 -right-1 bg-slate-900/90 p-0.5 rounded-md border border-cyan-500/40">
+                            <img src={comp.logoUrl} alt="Logo" className="w-4 h-4 rounded object-cover" referrerPolicy="no-referrer" />
+                          </div>
+                        )}
+                      </div>
 
                       <div className="space-y-1 min-w-0">
                         <div className="flex items-center space-x-2">
@@ -499,8 +526,16 @@ export default function CompanyManagementView({
           onOpenAddExecForCompany={onOpenAddExecForCompany}
           onUpdateExecutive={onUpdateExecutive}
           onNavigateToTab={onNavigateToTab}
+          onOpenAccountIntelligence={onOpenAccountIntelligence}
         />
       )}
+
+      {/* RENDER INDUSTRY INTELLIGENCE REPORT MODAL */}
+      <IndustryIntelligenceReportModal
+        isOpen={isIndustryReportOpen}
+        onClose={() => setIsIndustryReportOpen(false)}
+        defaultIndustry={selectedReportIndustry}
+      />
 
     </div>
   );

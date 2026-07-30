@@ -28,7 +28,10 @@ import {
   AlertTriangle,
   Share2,
   PieChart,
-  BookOpen
+  BookOpen,
+  CheckCircle2,
+  Sparkles,
+  Zap
 } from 'lucide-react';
 
 import LandingPage from './components/LandingPage';
@@ -57,7 +60,14 @@ import LostOpportunityAlertsView from './components/LostOpportunityAlertsView';
 import NetworkConnectionsView from './components/NetworkConnectionsView';
 import OpportunityAnalyticsView from './components/OpportunityAnalyticsView';
 import Executive360Modal from './components/Executive360Modal';
-import { AppStateStore, UserSession, DELCAEvent, Executive, InvitationCopy, Company, RelationshipStage, BusinessOpportunity } from './types';
+import PersonaBuilderAgentModal from './components/PersonaBuilderAgentModal';
+import HeaderUserProfile from './components/HeaderUserProfile';
+import UserManagementView from './components/UserManagementView';
+import CompanyOverviewView from './components/CompanyOverviewView';
+import DelcaLogo from './components/DelcaLogo';
+import Footer from './components/Footer';
+import { AppStateStore, UserSession, DELCAEvent, Executive, InvitationCopy, Company, RelationshipStage, BusinessOpportunity, UserRole } from './types';
+import { isTabAllowedForRole, getDefaultTabForRole, EnterpriseUserAccount, PRECONFIGURED_ENTERPRISE_USERS } from './lib/rbac';
 import { 
   fetchAppStateFromFirestore, 
   seedInitialFirestoreData, 
@@ -76,6 +86,22 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Toast Notification System State
+  const [toasts, setToasts] = useState<Array<{
+    id: string;
+    type: 'success' | 'info' | 'purple' | 'amber' | 'emerald';
+    title: string;
+    message: string;
+  }>>([]);
+
+  const addToast = (title: string, message: string, type: 'success' | 'info' | 'purple' | 'amber' | 'emerald' = 'success') => {
+    const id = `toast-${Date.now()}-${Math.random().toString().slice(-4)}`;
+    setToasts(prev => [...prev, { id, title, message, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 4500);
+  };
+
   // Layout navigation state
   const [activeTab, setActiveTab] = useState<string>('executives');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -88,9 +114,20 @@ export default function App() {
   const [selected360Executive, setSelected360Executive] = useState<Executive | null>(null);
   const [composeEmailExecutive, setComposeEmailExecutive] = useState<Executive | null>(null);
   const [selectedExecForMeeting, setSelectedExecForMeeting] = useState<Executive | null>(null);
+  const [personaAgentExec, setPersonaAgentExec] = useState<Executive | null>(null);
+  const [personaEmailDraft, setPersonaEmailDraft] = useState<{ subject?: string; body?: string } | null>(null);
 
-  const handleOpenComposeEmail = (exec: Executive) => {
+  const handleOpenComposeEmail = (exec: Executive, customSubject?: string, customBody?: string) => {
     setComposeEmailExecutive(exec);
+    if (customSubject || customBody) {
+      setPersonaEmailDraft({ subject: customSubject, body: customBody });
+    } else {
+      setPersonaEmailDraft(null);
+    }
+  };
+
+  const handleOpenPersonaAgent = (exec: Executive) => {
+    setPersonaAgentExec(exec);
   };
 
   const handleOpenScheduleMeeting = (exec: Executive) => {
@@ -120,6 +157,12 @@ export default function App() {
       followUpDate: followUpDateStr,
       lastContactDate: new Date().toISOString()
     });
+
+    addToast(
+      'Meeting Successfully Scheduled!',
+      `Calendar invitation & timeline activity logged for executive contact.`,
+      'purple'
+    );
   };
 
   // LOG 1-ON-1 INTERACTION NOTE
@@ -137,6 +180,13 @@ export default function App() {
       });
       if (res.ok) {
         await fetchState();
+        
+        // Automatic Multi-Module Synchronization Toasts
+        addToast('Executive Timeline Updated', 'Logged interaction note to Executive Activity Feed.', 'info');
+        addToast('Company Timeline Synchronized', 'Updated account activity in Company Intelligence Workspace.', 'info');
+        addToast('Knowledge Hub Synchronized', 'Committed meeting takeaways & notes to shared repository.', 'success');
+        addToast('Relationship Health Recalculated', 'Relationship stage & engagement health score updated.', 'purple');
+        addToast('Next Recommended Action Refreshed', 'Calculated upcoming follow-up schedule and action items.', 'amber');
       }
     } catch (e) {
       console.error(e);
@@ -227,13 +277,40 @@ export default function App() {
   }, []);
 
   // Post login trigger
-  const handleLoginSuccess = (user: { name: string; role: 'Administrator' | 'Marketing Team' | 'Sales Team'; email: string }) => {
+  const handleLoginSuccess = (user: { 
+    name: string; 
+    role: UserRole; 
+    email: string;
+    department?: string;
+    title?: string;
+    avatarUrl?: string;
+  }) => {
     setSession({
       isAuthenticated: true,
       userName: user.name,
       userRole: user.role,
-      userEmail: user.email || 'janemariebaluna239@gmail.com'
+      userEmail: user.email || 'janemariebaluna239@gmail.com',
+      department: user.department,
+      title: user.title,
+      avatarUrl: user.avatarUrl
     });
+    setActiveTab(getDefaultTabForRole(user.role));
+    addToast('Authenticated Session Created', `Welcome ${user.name}! Logged into ${user.role} workspace.`, 'emerald');
+  };
+
+  // Instant role switch for testing demo roles
+  const handleSwitchRole = (newUserAcc: EnterpriseUserAccount) => {
+    setSession({
+      isAuthenticated: true,
+      userName: newUserAcc.name,
+      userRole: newUserAcc.role,
+      userEmail: newUserAcc.email,
+      department: newUserAcc.department,
+      title: newUserAcc.title,
+      avatarUrl: newUserAcc.avatarUrl
+    });
+    setActiveTab(getDefaultTabForRole(newUserAcc.role));
+    addToast('Switched Session Role', `Switched workspace perspective to ${newUserAcc.role} (${newUserAcc.name})`, 'purple');
   };
 
   // Sign out trigger
@@ -264,7 +341,19 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...data, triggerBy: session?.userName, triggerRole: session?.userRole })
       });
-      if (res.ok) fetchState();
+      if (res.ok) {
+        await fetchState();
+
+        if (data.personaGenerated || data.accountIntelligenceProfile) {
+          addToast('Executive Profile Updated', 'Synthesized biography, AI readiness & priorities in Executive Workspace.', 'purple');
+          addToast('Company Intelligence Refreshed', 'Refreshed corporate tech stack & digital maturity in Company Workspace.', 'info');
+          addToast('Knowledge Hub Synchronized', 'Committed AI research dossier to central Knowledge Hub.', 'success');
+          addToast('Opportunity Score Recalculated', 'Adjusted deal probability based on C-suite buying signals.', 'amber');
+          addToast('AI Recommendations Updated', 'Refreshed marketing outreach strategy & meeting agenda.', 'purple');
+        } else {
+          addToast('Executive Workspace Updated', 'Synchronized executive contact profile and details.', 'info');
+        }
+      }
     } catch (e) {
       console.error(e);
     }
@@ -312,7 +401,7 @@ export default function App() {
     }
   };
 
-  // ADD BUSINESS OPPORTUNITY
+  // ADD BUSINESS OPPORTUNITY / PROPOSAL
   const handleAddOpportunity = async (execId: string, oppData: any) => {
     try {
       const res = await fetch(`/api/executives/${execId}/opportunities`, {
@@ -320,13 +409,21 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...oppData, triggerBy: session?.userName, triggerRole: session?.userRole })
       });
-      if (res.ok) fetchState();
+      if (res.ok) {
+        await fetchState();
+
+        addToast('Sales Pipeline Updated', 'Logged commercial opportunity & deal stage.', 'success');
+        addToast('Executive Workspace Refreshed', 'Synchronized active opportunity details with C-suite profile.', 'info');
+        addToast('Company Workspace Updated', 'Refreshed total account pipeline & revenue projections.', 'info');
+        addToast('Knowledge Hub Synchronized', 'Committed proposal terms & scope summary to shared repository.', 'purple');
+        addToast('Leadership Dashboard Recalculated', 'Updated enterprise revenue forecast & win probabilities.', 'amber');
+      }
     } catch (e) {
       console.error(e);
     }
   };
 
-  // UPDATE BUSINESS OPPORTUNITY
+  // UPDATE BUSINESS OPPORTUNITY / PROPOSAL / IMPLEMENTATION
   const handleUpdateOpportunity = async (execId: string, oppId: string, data: any) => {
     try {
       const res = await fetch(`/api/executives/${execId}/opportunities/${oppId}`, {
@@ -334,7 +431,20 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...data, triggerBy: session?.userName, triggerRole: session?.userRole })
       });
-      if (res.ok) fetchState();
+      if (res.ok) {
+        await fetchState();
+
+        if (data.stage === 'Closed Won' || data.isImplementationComplete) {
+          addToast('Implementation Milestone Logged', 'Customer Success onboarding & implementation marked complete.', 'emerald');
+          addToast('Customer Success ROI Recalculated', 'Quantified 38% operational cost savings & ROI impact.', 'success');
+          addToast('Renewal Opportunity Generated', 'Created upcoming renewal opportunity item in pipeline.', 'purple');
+          addToast('Upsell Recommendation Created', 'Generated GenAI assistant & compliance module recommendation.', 'amber');
+        } else {
+          addToast('Sales Pipeline Updated', 'Updated deal stage, probability, and deal valuation.', 'success');
+          addToast('Executive & Company Workspace Refreshed', 'Synchronized updated deal metrics across account modules.', 'info');
+          addToast('Leadership Dashboard Recalculated', 'Updated enterprise revenue forecast & win probabilities.', 'purple');
+        }
+      }
     } catch (e) {
       console.error(e);
     }
@@ -363,6 +473,7 @@ export default function App() {
     });
     if (res.ok) {
       await fetchState();
+      addToast('AI Recommendations Updated', 'Recalculated executive match scores & tailored outreach strategy.', 'purple');
     } else {
       throw new Error('Alignment computation timed out.');
     }
@@ -377,6 +488,7 @@ export default function App() {
     });
     if (res.ok) {
       await fetchState();
+      addToast('Invitation Copy Generated', 'Created personalized C-Suite invitation copy.', 'purple');
     } else {
       throw new Error('Failed to generate invitation.');
     }
@@ -396,7 +508,7 @@ export default function App() {
     }
   };
 
-  // UPDATE INVITATION STATUS
+  // UPDATE INVITATION STATUS / EVENT REGISTRATION
   const handleUpdateInvitationStatus = async (id: string, status: any) => {
     try {
       const res = await fetch(`/api/invitations/${id}/status`, {
@@ -404,7 +516,13 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, triggerBy: session?.userName, triggerRole: session?.userRole })
       });
-      if (res.ok) fetchState();
+      if (res.ok) {
+        await fetchState();
+
+        addToast('Event Registration Synchronized', `Executive attendance status updated to "${status}".`, 'purple');
+        addToast('Executive & Company Profile Updated', 'Logged event participation in executive and company history.', 'info');
+        addToast('Engagement Score Recalculated', 'Boosted executive engagement and event match scores.', 'success');
+      }
     } catch (e) {
       console.error(e);
     }
@@ -556,6 +674,32 @@ export default function App() {
   }
   const finalAppState = appState;
 
+  const getModuleName = (tab: string) => {
+    switch (tab) {
+      case 'dashboard': return 'Leadership Dashboard';
+      case 'company_overview': return 'DELCA VisionTech Company Overview';
+      case 'executives': return 'Executive Directory';
+      case 'companies': return 'Company Intelligence Workspace';
+      case 'database': return 'Database Hub';
+      case 'user_management': return 'User & Access Control';
+      case 'radar': return 'Opportunity Radar';
+      case 'health': return 'Relationship Health';
+      case 'journey': return 'Executive Journey Tracker';
+      case 'company_influence': return 'Company Influence Mapping';
+      case 'opportunities': return 'Sales Intelligence Center';
+      case 'alerts': return 'Attrition Alerts';
+      case 'network': return 'Network Graph';
+      case 'bi_analytics': return 'BI Analytics';
+      case 'matching': return 'AI Research Center';
+      case 'invitations': return 'VIP Outreach';
+      case 'events': return 'Event Intelligence Center';
+      case 'knowledge': return 'Knowledge Hub';
+      case 'reports': return 'System Reports';
+      case 'settings': return 'Config Panel';
+      default: return 'Customer Intelligence Platform';
+    }
+  };
+
   // Render Landing page if not signed in
   if (!session || !session.isAuthenticated) {
     return <LandingPage onLoginSuccess={handleLoginSuccess} />;
@@ -571,15 +715,17 @@ export default function App() {
       <aside className="hidden md:flex w-72 h-full bg-white/5 border-r border-white/10 backdrop-blur-xl shrink-0 flex-col justify-between z-10 relative">
         <div className="p-5 space-y-6 flex flex-col min-h-0 h-full">
           {/* Logo Brand Header */}
-          <div className="flex items-center space-x-3 shrink-0">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-400/20">
-              <Users className="w-5 h-5 text-navy-950 stroke-[2.5]" />
+          <div className="flex flex-col space-y-2 shrink-0 pb-3 border-b border-white/10">
+            <div className="flex items-center space-x-2">
+              <DelcaLogo badge={true} className="h-8" />
             </div>
             <div>
-              <span className="font-display font-black text-sm tracking-wider uppercase bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-cyan-400">
-                DELCA <span className="text-cyan-400">VisionTech</span>
+              <span className="font-display font-bold text-sm text-white block tracking-wide">
+                DELCA VisionTech
               </span>
-              <div className="text-[8px] text-slate-400 font-mono tracking-widest uppercase">Executive CRM v2.0</div>
+              <div className="text-[9.5px] text-cyan-300 font-mono leading-tight font-medium">
+                Agentic AI Customer Intelligence Platform
+              </div>
             </div>
           </div>
 
@@ -591,11 +737,12 @@ export default function App() {
                 CRM Core
               </div>
               {[
+                { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard },
                 { id: 'executives', label: 'Executive Directory', icon: Users, featured: true },
                 { id: 'companies', label: 'Company Hub', icon: Building2 },
                 { id: 'database', label: 'Database Hub', icon: Database },
-                { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard }
-              ].map(item => {
+                { id: 'user_management', label: 'User & Access Control', icon: ShieldCheck }
+              ].filter(item => isTabAllowedForRole(item.id, session.userRole)).map(item => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -619,7 +766,7 @@ export default function App() {
             <div className="space-y-1 pt-2 border-t border-white/5">
               <div className="text-[9px] font-mono text-emerald-400 uppercase tracking-widest mb-1 px-3 font-bold flex items-center justify-between">
                 <span>Business Intelligence</span>
-                <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[8px]">New</span>
+                <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[8px]">AI</span>
               </div>
               {[
                 { id: 'radar', label: 'Opportunity Radar', icon: Radar },
@@ -630,7 +777,7 @@ export default function App() {
                 { id: 'alerts', label: 'Attrition Alerts', icon: AlertTriangle },
                 { id: 'network', label: 'Network Graph', icon: Share2 },
                 { id: 'bi_analytics', label: 'BI Analytics', icon: PieChart }
-              ].map(item => {
+              ].filter(item => isTabAllowedForRole(item.id, session.userRole)).map(item => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -662,7 +809,7 @@ export default function App() {
                 { id: 'knowledge', label: 'Knowledge Center', icon: BookOpen },
                 { id: 'reports', label: 'System Reports', icon: FileText },
                 { id: 'settings', label: 'Config Panel', icon: SettingsIcon }
-              ].map(item => {
+              ].filter(item => isTabAllowedForRole(item.id, session.userRole)).map(item => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -707,12 +854,13 @@ export default function App() {
       {/* MOBILE HEADER & NAVIGATION */}
       <div className="md:hidden w-full bg-white/5 border-b border-white/10 px-4 py-3 flex items-center justify-between z-20 relative backdrop-blur-xl shrink-0">
         <div className="flex items-center space-x-2.5">
-          <div className="p-1.5 rounded bg-gradient-to-br from-cyan-400 to-blue-600">
-            <Users className="w-4 h-4 text-navy-950 stroke-[2.5]" />
+          <DelcaLogo badge={true} className="h-7" />
+          <div>
+            <span className="font-display font-bold text-xs tracking-wider text-white block">
+              DELCA VisionTech
+            </span>
+            <span className="text-[8px] text-cyan-300 font-mono block">Customer Intelligence Platform</span>
           </div>
-          <span className="font-display font-bold text-sm tracking-wider uppercase text-white">
-            DELCA <span className="text-cyan-400">VisionTech</span>
-          </span>
         </div>
 
         <button 
@@ -730,11 +878,12 @@ export default function App() {
             <div className="space-y-1">
               <div className="text-[9px] font-mono text-cyan-400 uppercase tracking-widest mb-1 px-2 font-bold">CRM Core</div>
               {[
+                { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard },
                 { id: 'executives', label: 'Executive Directory', icon: Users },
                 { id: 'companies', label: 'Company Hub', icon: Building2 },
                 { id: 'database', label: 'Database Hub', icon: Database },
-                { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard }
-              ].map(item => {
+                { id: 'user_management', label: 'User & Access Control', icon: ShieldCheck }
+              ].filter(item => isTabAllowedForRole(item.id, session.userRole)).map(item => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -763,7 +912,7 @@ export default function App() {
                 { id: 'alerts', label: 'Attrition Alerts', icon: AlertTriangle },
                 { id: 'network', label: 'Network Graph', icon: Share2 },
                 { id: 'bi_analytics', label: 'BI Analytics', icon: PieChart }
-              ].map(item => {
+              ].filter(item => isTabAllowedForRole(item.id, session.userRole)).map(item => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -787,9 +936,10 @@ export default function App() {
                 { id: 'matching', label: 'Smart Matcher', icon: Compass },
                 { id: 'invitations', label: 'VIP Outreach', icon: Send },
                 { id: 'events', label: 'Event Scheduler', icon: Calendar },
+                { id: 'knowledge', label: 'Knowledge Center', icon: BookOpen },
                 { id: 'reports', label: 'System Reports', icon: FileText },
                 { id: 'settings', label: 'Config Panel', icon: SettingsIcon }
-              ].map(item => {
+              ].filter(item => isTabAllowedForRole(item.id, session.userRole)).map(item => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -825,17 +975,35 @@ export default function App() {
       )}
 
       {/* PRIMARY CONSOLE CONTENT STAGE */}
-      <main className="flex-grow p-4 md:p-8 z-10 overflow-y-auto h-full relative w-full">
-        {/* PIPELINE NAVIGATION STEPPER BAR & NOTIFICATION CENTER */}
+      <main className="flex-grow p-4 md:p-8 z-10 overflow-y-auto h-full relative w-full flex flex-col justify-between">
+        <div>
+          {/* DELCA VISIONTECH PAGE MODULE HEADER */}
+          <div className="mb-4 pb-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center space-x-2 text-cyan-400 font-mono text-[11px] font-bold uppercase tracking-widest">
+                <DelcaLogo variant="icon" className="h-4" />
+                <span>DELCA VisionTech</span>
+              </div>
+              <h1 className="text-2xl font-display font-extrabold text-white tracking-tight">
+                {getModuleName(activeTab)}
+              </h1>
+            </div>
+            <div className="px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-xs font-mono flex items-center space-x-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>{session.userRole} Workspace</span>
+            </div>
+          </div>
+
+          {/* PIPELINE NAVIGATION STEPPER BAR & USER PROFILE HEADER */}
         <div className="mb-6 bg-white/5 border border-white/10 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
           <div className="flex items-center space-x-2 text-[11px] font-mono whitespace-nowrap overflow-x-auto">
             {[
-              { id: 'executives', label: '1. Executive Directory', tab: 'executives' },
-              { id: 'companies', label: '2. Company Hub', tab: 'companies' },
-              { id: 'matching', label: '3. Smart Matcher', tab: 'matching' },
-              { id: 'invitations', label: '4. VIP Outreach', tab: 'invitations' },
-              { id: 'events', label: '5. Event Scheduler', tab: 'events' }
-            ].map((step, idx, arr) => {
+              { id: 'dashboard', label: '1. Dashboard', tab: 'dashboard' },
+              { id: 'executives', label: '2. Directory', tab: 'executives' },
+              { id: 'companies', label: '3. Company Hub', tab: 'companies' },
+              { id: 'opportunities', label: '4. Pipeline', tab: 'opportunities' },
+              { id: 'events', label: '5. Events', tab: 'events' }
+            ].filter(step => isTabAllowedForRole(step.tab, session.userRole)).map((step, idx, arr) => {
               const isActive = activeTab === step.tab;
               return (
                 <React.Fragment key={step.id}>
@@ -878,8 +1046,24 @@ export default function App() {
               <Users className="w-3.5 h-3.5" />
               <span>+ Add Contact</span>
             </button>
+
+            {/* Enterprise RBAC Profile Header & Role Switcher */}
+            <HeaderUserProfile
+              session={session}
+              notifications={finalAppState.notifications || []}
+              onSignOut={handleSignOut}
+              onSwitchRole={handleSwitchRole}
+              onOpenSettings={() => setActiveTab('settings')}
+            />
           </div>
         </div>
+
+        {activeTab === 'user_management' && (
+          <UserManagementView
+            activityLogs={finalAppState.activityLogs || []}
+            onOpenSettings={() => setActiveTab('settings')}
+          />
+        )}
 
         {activeTab === 'executives' && (
           <ExecutiveManagementView
@@ -891,6 +1075,7 @@ export default function App() {
             onComposeEmail={handleOpenComposeEmail}
             onScheduleMeeting={handleOpenScheduleMeeting}
             onOpenInteraction={(exec) => setSelectedExecForInteraction(exec)}
+            onOpenPersonaBuilder={handleOpenPersonaAgent}
             onSendInvitation={(exec) => {
               setActiveTab('invitations');
             }}
@@ -979,11 +1164,25 @@ export default function App() {
         {activeTab === 'dashboard' && (
           <DashboardView 
             state={finalAppState} 
+            session={session}
             onNavigateToTab={(tabId) => setActiveTab(tabId)}
             onClearNotification={handleClearNotifications}
             onComposeEmail={handleOpenComposeEmail}
             onScheduleMeeting={handleOpenScheduleMeeting}
             onSelectExecutive={(exec) => setSelectedExecForInteraction(exec)}
+            onLogCall={(exec) => setSelectedExecForInteraction(exec)}
+            onOpenAddExecModal={() => {
+              setSelectedExecForEdit(null);
+              setIsAddExecModalOpen(true);
+            }}
+            onOpenAddEventModal={() => setIsAddEventModalOpen(true)}
+            onOpenPersonaBuilder={handleOpenPersonaAgent}
+          />
+        )}
+
+        {activeTab === 'company_overview' && (
+          <CompanyOverviewView
+            onNavigateTab={(tabId) => setActiveTab(tabId)}
           />
         )}
 
@@ -1099,11 +1298,20 @@ export default function App() {
             onEditEvent={handleEditEvent}
             onDeleteEvent={handleDeleteEvent}
             userRole={session.userRole}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+            onComposeEmail={handleOpenComposeEmail}
+            onNavigateToTab={(tabId) => setActiveTab(tabId)}
           />
         )}
 
         {activeTab === 'knowledge' && (
-          <KnowledgeCenterView />
+          <KnowledgeCenterView 
+            executives={finalAppState.executives}
+            companies={finalAppState.companies || []}
+            events={finalAppState.events}
+            onOpen360Profile={(exec) => setSelected360Executive(exec)}
+            onComposeEmail={handleOpenComposeEmail}
+          />
         )}
 
         {activeTab === 'reports' && (
@@ -1118,6 +1326,10 @@ export default function App() {
             userRole={session.userRole}
           />
         )}
+        </div>
+
+        {/* PROFESSIONAL DELCA VISIONTECH FOOTER */}
+        <Footer />
       </main>
 
       {/* GLOBAL DATABASE OPERATIONAL MODALS */}
@@ -1158,10 +1370,30 @@ export default function App() {
         <ComposeEmailModal
           executive={composeEmailExecutive}
           session={session}
-          onClose={() => setComposeEmailExecutive(null)}
+          initialSubject={personaEmailDraft?.subject}
+          initialBody={personaEmailDraft?.body}
+          onClose={() => {
+            setComposeEmailExecutive(null);
+            setPersonaEmailDraft(null);
+          }}
           onSendEmail={async (execId, subject, body) => {
             await handleAddInteractionNote(execId, 'Email', `Sent Email: ${subject}\n\n${body}`);
             setComposeEmailExecutive(null);
+            setPersonaEmailDraft(null);
+          }}
+        />
+      )}
+
+      {personaAgentExec && (
+        <PersonaBuilderAgentModal
+          executive={personaAgentExec}
+          isOpen={Boolean(personaAgentExec)}
+          onClose={() => setPersonaAgentExec(null)}
+          onUpdateExecutive={async (updatedExec) => {
+            await handleEditExecutive(updatedExec.id, updatedExec);
+          }}
+          onComposeEmail={(exec, customSubject, customBody) => {
+            handleOpenComposeEmail(exec, customSubject, customBody);
           }}
         />
       )}
@@ -1187,6 +1419,7 @@ export default function App() {
           onComposeEmail={handleOpenComposeEmail}
           onScheduleMeeting={handleOpenScheduleMeeting}
           onOpenHistory={(exec) => setSelectedExecForInteraction(exec)}
+          onOpenPersonaBuilder={handleOpenPersonaAgent}
           onAddNote={handleAddInteractionNote}
           onSaveOpportunity={async (opp) => {
             await handleAddOpportunity(opp.executiveId, opp);
@@ -1196,6 +1429,38 @@ export default function App() {
           }}
         />
       )}
+
+      {/* GLOBAL TOAST NOTIFICATIONS OVERLAY */}
+      <div className="fixed bottom-5 right-5 z-[100] flex flex-col space-y-2 pointer-events-none max-w-sm w-full">
+        {toasts.map(t => (
+          <div
+            key={t.id}
+            className={`pointer-events-auto p-3.5 rounded-xl border shadow-2xl backdrop-blur-md flex items-start space-x-3 transition-all animate-[fadeIn_0.2s_ease-out_1] ${
+              t.type === 'success' || t.type === 'emerald' ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200 shadow-emerald-950/50' :
+              t.type === 'purple' ? 'bg-purple-950/90 border-purple-500/40 text-purple-200 shadow-purple-950/50' :
+              t.type === 'amber' ? 'bg-amber-950/90 border-amber-500/40 text-amber-200 shadow-amber-950/50' :
+              'bg-navy-950/90 border-cyan-500/40 text-cyan-200 shadow-cyan-950/50'
+            }`}
+          >
+            <div className="pt-0.5 shrink-0">
+              {(t.type === 'success' || t.type === 'emerald') && <CheckCircle2 className="w-5 h-5 text-emerald-400" />}
+              {t.type === 'purple' && <Sparkles className="w-5 h-5 text-purple-400" />}
+              {t.type === 'amber' && <AlertTriangle className="w-5 h-5 text-amber-400" />}
+              {t.type === 'info' && <Zap className="w-5 h-5 text-cyan-400" />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <h5 className="font-bold text-xs font-display text-white">{t.title}</h5>
+              <p className="text-[11px] opacity-90 leading-snug mt-0.5 font-sans">{t.message}</p>
+            </div>
+            <button
+              onClick={() => setToasts(prev => prev.filter(x => x.id !== t.id))}
+              className="text-slate-400 hover:text-white p-1 transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

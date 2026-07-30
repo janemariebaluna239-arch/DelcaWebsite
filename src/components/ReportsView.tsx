@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { exportToExcel, exportToCSV, ExportColumn } from '../lib/exportUtils';
 import { 
   FileText, 
   Download, 
@@ -15,17 +16,32 @@ import {
   Clock,
   ShieldCheck,
   Building2,
-  MapPin
+  MapPin,
+  Globe,
+  TrendingUp,
+  Scale,
+  Cpu,
+  BarChart3,
+  AlertTriangle,
+  Target,
+  BrainCircuit,
+  Sparkles,
+  ChevronRight,
+  Database
 } from 'lucide-react';
-import { AppStateStore } from '../types';
+import { AppStateStore, Executive } from '../types';
+import IndustryIntelligenceReportModal from './IndustryIntelligenceReportModal';
 
 interface ReportsViewProps {
   state: AppStateStore;
+  onOpenAccountIntelligence?: (exec: Executive) => void;
 }
 
-export default function ReportsView({ state }: ReportsViewProps) {
-  const [activeReportType, setActiveReportType] = useState<'contacts' | 'alignments' | 'invitations'>('contacts');
+export default function ReportsView({ state, onOpenAccountIntelligence }: ReportsViewProps) {
+  const [activeReportType, setActiveReportType] = useState<'contacts' | 'alignments' | 'invitations' | 'industry' | 'accountIntelligence'>('contacts');
   const [searchTerm, setSearchTerm] = useState('');
+  const [isIndustryModalOpen, setIsIndustryModalOpen] = useState(false);
+  const [selectedIndustry, setSelectedIndustry] = useState('Banking & Financial Services');
 
   // Stats computed on active report dataset
   const totalProfiles = state.executives.length;
@@ -33,40 +49,79 @@ export default function ReportsView({ state }: ReportsViewProps) {
   const computedMatches = state.recommendations.length;
   const dispatchCount = state.invitations.filter(i => i.status === 'Sent').length;
 
-  // Custom simulation download
-  const handleSimulateDownload = () => {
-    let headers = '';
-    let rows = '';
-
+  // Report exports with auto column width
+  const handleExportReportExcel = () => {
     if (activeReportType === 'contacts') {
-      headers = 'Executive ID,Full Name,Position,Company,Industry,Country,Email,Phone,Contact Status\n';
-      rows = state.executives.map(e => {
-        return `"${e.id}","${e.fullName}","${e.position}","${e.company}","${e.industry}","${e.country}","${e.email}","${e.phoneNumber || ''}","${e.contactStatus || 'Unverified'}"`;
-      }).join('\n');
+      const cols: ExportColumn<any>[] = [
+        { key: 'id', label: 'Executive ID' },
+        { key: 'fullName', label: 'Full Name' },
+        { key: 'position', label: 'Position' },
+        { key: 'company', label: 'Company' },
+        { key: 'industry', label: 'Industry' },
+        { key: 'country', label: 'Country' },
+        { key: 'email', label: 'Email' },
+        { key: 'phone', label: 'Phone', getValue: (e) => e.contactNumber || e.phoneNumber || '' },
+        { key: 'contactStatus', label: 'Contact Status' },
+      ];
+      exportToExcel(state.executives, cols, `DELCA_${activeReportType}_Report`, 'Contacts Report');
     } else if (activeReportType === 'alignments') {
-      headers = 'Match ID,Executive Name,Company,Event Target,Match Score,Priority\n';
-      rows = state.recommendations.map(r => {
-        const exec = state.executives.find(e => e.id === r.executiveId);
-        const ev = state.events.find(e => e.id === r.eventId);
-        return `"${r.id}","${exec?.fullName || 'N/A'}","${exec?.company || 'N/A'}","${ev?.name || 'N/A'}","${r.matchScore}%","${r.priorityLevel}"`;
-      }).join('\n');
+      const cols: ExportColumn<any>[] = [
+        { key: 'id', label: 'Match ID' },
+        { key: 'execName', label: 'Executive Name', getValue: (r) => state.executives.find(e => e.id === r.executiveId)?.fullName || 'N/A' },
+        { key: 'execCompany', label: 'Company', getValue: (r) => state.executives.find(e => e.id === r.executiveId)?.company || 'N/A' },
+        { key: 'eventName', label: 'Event Target', getValue: (r) => state.events.find(ev => ev.id === r.eventId)?.name || 'N/A' },
+        { key: 'matchScore', label: 'Match Score (%)', getValue: (r) => `${r.matchScore}%` },
+        { key: 'priorityLevel', label: 'Priority' },
+      ];
+      exportToExcel(state.recommendations, cols, `DELCA_${activeReportType}_Report`, 'Alignments Report');
     } else {
-      headers = 'Invite ID,Recipient,Company,Event,Subject,Status\n';
-      rows = state.invitations.map(i => {
-        const exec = state.executives.find(e => e.id === i.executiveId);
-        const ev = state.events.find(e => e.id === i.eventId);
-        return `"${i.id}","${exec?.fullName || 'N/A'}","${exec?.company || 'N/A'}","${ev?.name || 'N/A'}","${i.subjectLine}","${i.status}"`;
-      }).join('\n');
+      const cols: ExportColumn<any>[] = [
+        { key: 'id', label: 'Invite ID' },
+        { key: 'recipient', label: 'Recipient', getValue: (i) => state.executives.find(e => e.id === i.executiveId)?.fullName || 'N/A' },
+        { key: 'company', label: 'Company', getValue: (i) => state.executives.find(e => e.id === i.executiveId)?.company || 'N/A' },
+        { key: 'event', label: 'Event', getValue: (i) => state.events.find(ev => ev.id === i.eventId)?.name || 'N/A' },
+        { key: 'subject', label: 'Subject', getValue: (i) => i.subjectLine || i.subject || '' },
+        { key: 'status', label: 'Status' },
+      ];
+      exportToExcel(state.invitations, cols, `DELCA_${activeReportType}_Report`, 'Invitations Report');
     }
+  };
 
-    const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `DELCA_VisionTech_${activeReportType}_Report.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleSimulateDownload = () => {
+    if (activeReportType === 'contacts') {
+      const cols: ExportColumn<any>[] = [
+        { key: 'id', label: 'Executive ID' },
+        { key: 'fullName', label: 'Full Name' },
+        { key: 'position', label: 'Position' },
+        { key: 'company', label: 'Company' },
+        { key: 'industry', label: 'Industry' },
+        { key: 'country', label: 'Country' },
+        { key: 'email', label: 'Email' },
+        { key: 'phone', label: 'Phone', getValue: (e) => e.contactNumber || e.phoneNumber || '' },
+        { key: 'contactStatus', label: 'Contact Status' },
+      ];
+      exportToCSV(state.executives, cols, `DELCA_${activeReportType}_Report`);
+    } else if (activeReportType === 'alignments') {
+      const cols: ExportColumn<any>[] = [
+        { key: 'id', label: 'Match ID' },
+        { key: 'execName', label: 'Executive Name', getValue: (r) => state.executives.find(e => e.id === r.executiveId)?.fullName || 'N/A' },
+        { key: 'execCompany', label: 'Company', getValue: (r) => state.executives.find(e => e.id === r.executiveId)?.company || 'N/A' },
+        { key: 'eventName', label: 'Event Target', getValue: (r) => state.events.find(ev => ev.id === r.eventId)?.name || 'N/A' },
+        { key: 'matchScore', label: 'Match Score (%)', getValue: (r) => `${r.matchScore}%` },
+        { key: 'priorityLevel', label: 'Priority' },
+      ];
+      exportToCSV(state.recommendations, cols, `DELCA_${activeReportType}_Report`);
+    } else {
+      const cols: ExportColumn<any>[] = [
+        { key: 'id', label: 'Invite ID' },
+        { key: 'recipient', label: 'Recipient', getValue: (i) => state.executives.find(e => e.id === i.executiveId)?.fullName || 'N/A' },
+        { key: 'company', label: 'Company', getValue: (i) => state.executives.find(e => e.id === i.executiveId)?.company || 'N/A' },
+        { key: 'event', label: 'Event', getValue: (i) => state.events.find(ev => ev.id === i.eventId)?.name || 'N/A' },
+        { key: 'subject', label: 'Subject', getValue: (i) => i.subjectLine || i.subject || '' },
+        { key: 'status', label: 'Status' },
+      ];
+      exportToCSV(state.invitations, cols, `DELCA_${activeReportType}_Report`);
+    }
   };
 
   return (
@@ -86,13 +141,24 @@ export default function ReportsView({ state }: ReportsViewProps) {
           </p>
         </div>
 
-        <button
-          onClick={handleSimulateDownload}
-          className="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-navy-950 font-display font-bold text-xs uppercase tracking-wider shadow-lg shadow-cyan-400/20 transition-all flex items-center justify-center space-x-2"
-        >
-          <Download className="w-4 h-4" />
-          <span>Export Dataset (CSV)</span>
-        </button>
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={handleExportReportExcel}
+            className="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-display font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-400/20 transition-all flex items-center justify-center space-x-2"
+            title="Export report to Microsoft Excel with auto-widened columns"
+          >
+            <Download className="w-4 h-4 text-slate-950" />
+            <span>Export Excel (.xlsx)</span>
+          </button>
+
+          <button
+            onClick={handleSimulateDownload}
+            className="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-navy-950 font-display font-bold text-xs uppercase tracking-wider shadow-lg shadow-cyan-400/20 transition-all flex items-center justify-center space-x-2"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Overview Grid */}
@@ -139,10 +205,10 @@ export default function ReportsView({ state }: ReportsViewProps) {
       {/* Navigation Tabs and Filters */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/5 border border-white/10 rounded-2xl p-2">
-          <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 w-full">
             <button
               onClick={() => setActiveReportType('contacts')}
-              className={`px-4 py-2 rounded-xl text-xs font-display font-bold transition-all flex items-center justify-center space-x-2 ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-display font-bold transition-all flex items-center justify-center space-x-1.5 ${
                 activeReportType === 'contacts'
                   ? 'bg-cyan-500 text-navy-950 shadow-md shadow-cyan-500/20'
                   : 'text-slate-400 hover:text-white'
@@ -154,7 +220,7 @@ export default function ReportsView({ state }: ReportsViewProps) {
 
             <button
               onClick={() => setActiveReportType('alignments')}
-              className={`px-4 py-2 rounded-xl text-xs font-display font-bold transition-all flex items-center justify-center space-x-2 ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-display font-bold transition-all flex items-center justify-center space-x-1.5 ${
                 activeReportType === 'alignments'
                   ? 'bg-cyan-500 text-navy-950 shadow-md shadow-cyan-500/20'
                   : 'text-slate-400 hover:text-white'
@@ -166,7 +232,7 @@ export default function ReportsView({ state }: ReportsViewProps) {
 
             <button
               onClick={() => setActiveReportType('invitations')}
-              className={`px-4 py-2 rounded-xl text-xs font-display font-bold transition-all flex items-center justify-center space-x-2 ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-display font-bold transition-all flex items-center justify-center space-x-1.5 ${
                 activeReportType === 'invitations'
                   ? 'bg-cyan-500 text-navy-950 shadow-md shadow-cyan-500/20'
                   : 'text-slate-400 hover:text-white'
@@ -174,6 +240,30 @@ export default function ReportsView({ state }: ReportsViewProps) {
             >
               <Send className="w-3.5 h-3.5" />
               <span>Outreach Logs</span>
+            </button>
+
+            <button
+              onClick={() => setActiveReportType('industry')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-display font-bold transition-all flex items-center justify-center space-x-1.5 ${
+                activeReportType === 'industry'
+                  ? 'bg-cyan-500 text-navy-950 shadow-md shadow-cyan-500/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>Industry Market Intel</span>
+            </button>
+
+            <button
+              onClick={() => setActiveReportType('accountIntelligence')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-display font-bold transition-all flex items-center justify-center space-x-1.5 ${
+                activeReportType === 'accountIntelligence'
+                  ? 'bg-cyan-500 text-navy-950 shadow-md shadow-cyan-500/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <BrainCircuit className="w-3.5 h-3.5 text-cyan-300" />
+              <span>Account Intelligence Profiles</span>
             </button>
           </div>
 
@@ -327,9 +417,168 @@ export default function ReportsView({ state }: ReportsViewProps) {
                 </tbody>
               </table>
             )}
+            {activeReportType === 'industry' && (
+              <div className="p-6 space-y-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-navy-950 via-slate-900 to-navy-950 border border-cyan-500/30">
+                  <div className="space-y-1">
+                    <div className="flex items-center space-x-2">
+                      <Globe className="w-5 h-5 text-cyan-400" />
+                      <h3 className="font-display font-black text-lg text-white">Comprehensive Industry & Market Intelligence Center</h3>
+                    </div>
+                    <p className="text-xs text-slate-300">
+                      Explore detailed market research covering industry trends, regulations, key competitors, AI/ERP adoption, risks, and forecasts.
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => setIsIndustryModalOpen(true)}
+                    className="px-5 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold text-xs flex items-center space-x-2 shadow-lg shadow-cyan-500/20 shrink-0"
+                  >
+                    <Globe className="w-4 h-4" />
+                    <span>Launch Full Interactive Industry Dossier</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-xl bg-slate-900 border border-white/5 space-y-2">
+                    <span className="text-xs font-mono font-bold text-cyan-300 uppercase flex items-center space-x-1.5">
+                      <TrendingUp className="w-4 h-4" />
+                      <span>Banking & Finance</span>
+                    </span>
+                    <p className="text-xs text-slate-300">
+                      Open finance APIs, hyper-personalized wealth advisory, and central bank cloud mandates (BSP Circular 1105).
+                    </p>
+                    <button
+                      onClick={() => { setSelectedIndustry('Banking & Financial Services'); setIsIndustryModalOpen(true); }}
+                      className="text-xs text-cyan-400 hover:underline font-bold font-mono block pt-1"
+                    >
+                      View Report →
+                    </button>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-900 border border-white/5 space-y-2">
+                    <span className="text-xs font-mono font-bold text-purple-300 uppercase flex items-center space-x-1.5">
+                      <Cpu className="w-4 h-4" />
+                      <span>Telecommunications & Media</span>
+                    </span>
+                    <p className="text-xs text-slate-300">
+                      Private 5G enterprise networks, edge computing nodes, satellite direct-to-cell, and GCash fintech integration.
+                    </p>
+                    <button
+                      onClick={() => { setSelectedIndustry('Telecommunications & Media'); setIsIndustryModalOpen(true); }}
+                      className="text-xs text-purple-300 hover:underline font-bold font-mono block pt-1"
+                    >
+                      View Report →
+                    </button>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-900 border border-white/5 space-y-2">
+                    <span className="text-xs font-mono font-bold text-emerald-300 uppercase flex items-center space-x-1.5">
+                      <BarChart3 className="w-4 h-4" />
+                      <span>Energy, Utilities & Power</span>
+                    </span>
+                    <p className="text-xs text-slate-300">
+                      Smart grid digital twins, battery storage (BESS), clean corporate PPAs, and ERC reliability compliance.
+                    </p>
+                    <button
+                      onClick={() => { setSelectedIndustry('Energy, Utilities & Power'); setIsIndustryModalOpen(true); }}
+                      className="text-xs text-emerald-400 hover:underline font-bold font-mono block pt-1"
+                    >
+                      View Report →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Account Intelligence Profiles Tab */}
+            {activeReportType === 'accountIntelligence' && (
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-900 border border-cyan-500/30">
+                  <div className="flex items-center space-x-3">
+                    <div className="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                      <BrainCircuit className="w-6 h-6 animate-pulse" />
+                    </div>
+                    <div>
+                      <h3 className="font-display font-bold text-sm text-white">Synthesized Account Intelligence Profiles</h3>
+                      <p className="text-xs text-slate-400">
+                        Executive, company, and market intelligence compiled into structured 15-point decision dossiers stored in database.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2 text-xs font-mono text-cyan-300 bg-cyan-500/10 px-3 py-1.5 rounded-lg border border-cyan-500/20">
+                    <Database className="w-4 h-4 text-emerald-400" />
+                    <span>{state.executives.filter(e => e.accountIntelligenceProfile || e.personaGenerated).length} Profiles Saved to Firestore</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {state.executives
+                    .filter(e => e.fullName.toLowerCase().includes(searchTerm.toLowerCase()) || e.company.toLowerCase().includes(searchTerm.toLowerCase()))
+                    .map((exec) => {
+                      const hasIntel = !!exec.accountIntelligenceProfile;
+                      return (
+                        <div key={exec.id} className="p-4 rounded-xl bg-slate-900/90 border border-white/10 hover:border-cyan-500/40 transition-all space-y-3 flex flex-col justify-between">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-mono font-bold border border-cyan-500/30">
+                                {exec.industry || 'Enterprise Account'}
+                              </span>
+                              {hasIntel ? (
+                                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold flex items-center space-x-1 border border-emerald-500/30">
+                                  <Database className="w-3 h-3" />
+                                  <span>Database Stored</span>
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-mono font-bold flex items-center space-x-1 border border-amber-500/30">
+                                  <Sparkles className="w-3 h-3" />
+                                  <span>Ready to Synthesize</span>
+                                </span>
+                              )}
+                            </div>
+
+                            <div>
+                              <h4 className="font-bold text-sm text-white">{exec.fullName}</h4>
+                              <p className="text-xs text-slate-400">{exec.position || exec.jobTitle} • <span className="text-cyan-300 font-medium">{exec.company}</span></p>
+                            </div>
+
+                            <p className="text-xs text-slate-300 line-clamp-2 italic pt-1">
+                              "{exec.biography || `${exec.fullName} leads strategic modernizations and digital operations for ${exec.company}.`}"
+                            </p>
+                          </div>
+
+                          <div className="pt-2 border-t border-white/5 flex items-center justify-between">
+                            <div className="text-[11px] text-slate-400">
+                              Tech Maturity: <span className="text-cyan-400 font-bold font-mono">{exec.technologyReadinessScore || 85}%</span>
+                            </div>
+
+                            {onOpenAccountIntelligence && (
+                              <button
+                                onClick={() => onOpenAccountIntelligence(exec)}
+                                className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-navy-950 text-xs font-bold font-mono flex items-center space-x-1 transition-all shadow-md shadow-cyan-500/20"
+                              >
+                                <BrainCircuit className="w-3.5 h-3.5" />
+                                <span>{hasIntel ? 'View Dossier' : 'Generate Intel'}</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Industry Intelligence Report Modal */}
+      <IndustryIntelligenceReportModal
+        isOpen={isIndustryModalOpen}
+        onClose={() => setIsIndustryModalOpen(false)}
+        defaultIndustry={selectedIndustry}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { exportToExcel, exportToCSV, ExportColumn } from '../lib/exportUtils';
 import { 
   Database, 
   Download, 
@@ -114,30 +115,28 @@ export const DatabaseHubView: React.FC<DatabaseHubViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const databaseHubExportCols: ExportColumn<Executive>[] = [
+    { key: 'id', label: 'ID' },
+    { key: 'fullName', label: 'Full Name' },
+    { key: 'company', label: 'Company' },
+    { key: 'position', label: 'Job Title', getValue: (e) => e.position || e.jobTitle || '' },
+    { key: 'industry', label: 'Industry' },
+    { key: 'department', label: 'Department' },
+    { key: 'email', label: 'Email' },
+    { key: 'contactNumber', label: 'Phone', getValue: (e) => e.contactNumber || e.phoneNumber || '' },
+    { key: 'status', label: 'Status' },
+    { key: 'personaGenerated', label: 'Persona Generated', getValue: (e) => e.personaGenerated ? 'Yes' : 'No' },
+    { key: 'createdAt', label: 'Created At' },
+  ];
+
+  // Download Contacts Excel (.xlsx)
+  const handleExportExcel = () => {
+    exportToExcel(executives, databaseHubExportCols, 'DELCA_Executive_Contacts', 'Executive Contacts');
+  };
+
   // Download Contacts CSV
   const handleExportCsv = () => {
-    const headers = ['ID', 'Full Name', 'Company', 'Job Title', 'Industry', 'Department', 'Email', 'Phone', 'Status', 'Persona Generated', 'Created At'];
-    const rows = executives.map(e => [
-      `"${e.id}"`,
-      `"${e.fullName.replace(/"/g, '""')}"`,
-      `"${e.company.replace(/"/g, '""')}"`,
-      `"${e.jobTitle.replace(/"/g, '""')}"`,
-      `"${e.industry.replace(/"/g, '""')}"`,
-      `"${e.department.replace(/"/g, '""')}"`,
-      `"${e.email}"`,
-      `"${e.contactNumber}"`,
-      `"${e.status}"`,
-      `"${e.personaGenerated ? 'Yes' : 'No'}"`,
-      `"${e.createdAt}"`
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `DELCA_Executive_Contacts_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToCSV(executives, databaseHubExportCols, 'DELCA_Executive_Contacts');
   };
 
   // Import JSON Submission
@@ -191,11 +190,20 @@ export const DatabaseHubView: React.FC<DatabaseHubViewProps> = ({
           </button>
 
           <button
-            onClick={handleExportCsv}
-            className="px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center space-x-2 transition-all shadow-sm"
+            onClick={handleExportExcel}
+            className="px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
+            title="Export Excel with auto-widened columns"
           >
-            <FileText className="w-4 h-4" />
-            <span>Export Contacts CSV</span>
+            <FileText className="w-4 h-4 text-emerald-400" />
+            <span>Export Excel (.xlsx)</span>
+          </button>
+
+          <button
+            onClick={handleExportCsv}
+            className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold flex items-center space-x-2 transition-all shadow-sm"
+          >
+            <Download className="w-4 h-4 text-cyan-400" />
+            <span>Export CSV</span>
           </button>
 
           <button

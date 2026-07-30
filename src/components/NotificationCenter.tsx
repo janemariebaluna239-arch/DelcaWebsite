@@ -54,11 +54,11 @@ export default function NotificationCenter({
       {isOpen && (
         <>
           <div 
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-xs"
             onClick={() => setIsOpen(false)}
           />
 
-          <div className="absolute right-0 mt-3 w-80 sm:w-[420px] bg-navy-900 border border-cyan-500/30 rounded-2xl shadow-2xl z-50 p-4 space-y-4 max-h-[85vh] overflow-y-auto animate-[fadeIn_0.2s_ease-out_1]">
+          <div className="fixed top-16 right-4 md:right-8 w-[calc(100vw-2rem)] sm:w-[420px] bg-navy-900/95 backdrop-blur-xl border border-cyan-500/40 rounded-2xl shadow-2xl z-[100] p-4 space-y-4 max-h-[85vh] overflow-y-auto animate-[fadeIn_0.2s_ease-out_1]">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center space-x-2 text-cyan-400 font-display font-bold text-sm">
                 <Bell className="w-4 h-4" />
@@ -69,14 +69,14 @@ export default function NotificationCenter({
                 {unreadCount > 0 && (
                   <button
                     onClick={onClearAll}
-                    className="text-[10px] text-slate-400 hover:text-cyan-300 font-mono"
+                    className="text-[10px] text-slate-400 hover:text-cyan-300 font-mono px-2 py-0.5 rounded bg-white/5 border border-white/10 hover:border-cyan-400/30 transition-all"
                   >
                     Clear All
                   </button>
                 )}
                 <button
                   onClick={() => setIsOpen(false)}
-                  className="text-slate-400 hover:text-white"
+                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all"
                 >
                   <X className="w-4 h-4" />
                 </button>

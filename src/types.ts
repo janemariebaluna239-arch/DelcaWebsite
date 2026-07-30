@@ -52,9 +52,12 @@ export type CommunicationPreference = 'Email' | 'Phone' | 'LinkedIn' | 'In-Perso
 
 export type BusinessOpportunityStage = 
   | 'New Lead'
-  | 'Qualified' 
+  | 'Qualified'
+  | 'Discovery'
+  | 'Solution Presentation'
   | 'Proposal Sent' 
   | 'Negotiation' 
+  | 'Contract Review'
   | 'Won' 
   | 'Lost'
   | 'Closed';
@@ -62,11 +65,13 @@ export type BusinessOpportunityStage =
 export const OPPORTUNITY_STAGES: BusinessOpportunityStage[] = [
   'New Lead',
   'Qualified',
+  'Discovery',
+  'Solution Presentation',
   'Proposal Sent',
   'Negotiation',
+  'Contract Review',
   'Won',
-  'Lost',
-  'Closed'
+  'Lost'
 ];
 
 export interface BusinessOpportunity {
@@ -82,6 +87,27 @@ export interface BusinessOpportunity {
   notes?: string;
   createdAt: string;
   updatedAt: string;
+
+  // Enterprise AI Sales Intelligence Enhancements
+  aiScore?: number; // 0 - 100
+  confidenceLevel?: 'High' | 'Medium' | 'Emerging';
+  buyingReadiness?: 'Immediate' | 'High' | 'Moderate' | 'Evaluating';
+  relationshipHealth?: 'Strong' | 'Good' | 'Needs Attention';
+  aiReadiness?: 'Enterprise Ready' | 'In Evaluation' | 'Early Stage';
+  businessFitScore?: number; // 0 - 100%
+  scoreExplanation?: string;
+  nextBestAction?: {
+    actionTitle: string;
+    actionType: 'Schedule Briefing' | 'Send Case Study' | 'Arrange Demo' | 'Invite Event' | 'Follow Up Proposal';
+    reason: string;
+  };
+  proposalDetails?: {
+    version: string;
+    status: 'Draft' | 'Sent' | 'Under Review' | 'Approved' | 'Revision Requested';
+    proposalDate: string;
+    decisionDate: string;
+    syncedToKnowledgeHub?: boolean;
+  };
 }
 
 export interface Company {
@@ -92,6 +118,7 @@ export interface Company {
   country: string;
   website: string;
   logoUrl?: string;
+  buildingImageUrl?: string;
   employeeCount?: string;
   annualRevenue?: string;
   description?: string;
@@ -105,6 +132,40 @@ export interface Company {
   };
   tier?: 'Strategic Enterprise' | 'Key Account' | 'Growth Target' | 'Standard';
   documents?: ExecutiveDocument[];
+  socialMedia?: {
+    linkedin?: string;
+    twitter?: string;
+    facebook?: string;
+    youtube?: string;
+    investorRelations?: string;
+  };
+  stockTicker?: string;
+  marketCap?: string;
+  headquartersAddress?: string;
+  yearFounded?: number;
+  techStack?: string[];
+  regulatoryBody?: string;
+  keySubsidiaries?: string[];
+  esgRating?: string;
+  rndBudget?: string;
+  missionVision?: string;
+  productsAndServices?: string[];
+  aiInitiatives?: string[];
+  digitalTransformationEfforts?: string[];
+  majorProjects?: string[];
+  pressReleases?: { title: string; date: string; url: string; summary: string }[];
+  annualReports?: { year: string; title: string; url: string; highlights: string }[];
+  delcaRelationship?: {
+    status: string;
+    deployedModules: string[];
+    activeLicenses: string;
+    relationshipHistory: string;
+    expansionRoadmap: string;
+  };
+  competitors?: string[];
+  businessStrategy?: string;
+  industryTrends?: string[];
+  accountIntelligenceProfile?: AccountIntelligenceProfile;
 }
 
 export interface NetworkConnection {
@@ -140,6 +201,7 @@ export interface Executive {
   companyWebsite: string;
   avatarUrl?: string;
   companyLogoUrl?: string;
+  gender?: 'Male' | 'Female';
   contactStatus: ContactStatus;
   verificationDate: string | null;
   relationshipStage: RelationshipStage;
@@ -163,6 +225,177 @@ export interface Executive {
   opportunities?: BusinessOpportunity[];
   networkConnections?: NetworkConnection[];
   documents?: ExecutiveDocument[];
+  biography?: string;
+  education?: string;
+  decisionMakingStyle?: string;
+  aiReadinessScore?: number;
+  technologyReadinessScore?: number;
+  strategicPriorities?: string[];
+  painPoints?: string[];
+  buyingSignals?: string[];
+  techStack?: string[];
+  recommendedNextActions?: string[];
+  speakingEngagements?: string[];
+  awardsCertifications?: string[];
+  socialMedia?: {
+    linkedin?: string;
+    twitter?: string;
+    bloomberg?: string;
+    corporateBio?: string;
+    personalWebsite?: string;
+    youtubeOrPodcast?: string;
+    mediumOrGithub?: string;
+  };
+  pastRoles?: string[];
+  keyAchievements?: string[];
+  preferredContactTime?: string;
+  communicationTonePreference?: string;
+  personaGenerated?: boolean;
+  updatedAt?: string;
+  accountIntelligenceProfile?: AccountIntelligenceProfile;
+  assignedSalesRep?: string;
+  aiAdoptionStage?: string;
+  digitalTransformationStatus?: string;
+  erpModernizationPotential?: string;
+  researchConfidence?: number;
+  researchSources?: string[];
+  campaignHistory?: { campaignName: string; dateAdded: string; status?: string }[];
+  companyDetails?: {
+    headquarters?: string;
+    companySize?: string;
+    productsAndServices?: string[];
+    currentProjects?: string[];
+    erpEnvironment?: string;
+    technologyStack?: string[];
+    digitalTransformationProgress?: string;
+    aiAdoptionLevel?: string;
+    recentNews?: string[];
+    growthOpportunities?: string[];
+  };
+  salesIntelligence?: {
+    opportunityScore?: number;
+    buyingSignals?: string[];
+    budgetIndicators?: string;
+    decisionAuthority?: string;
+    businessChallenges?: string[];
+    aiReadiness?: string;
+    recommendedTalkingPoints?: string[];
+    recommendedDelcaServices?: string[];
+    suggestedSalesStrategy?: string;
+    nextRecommendedSalesAction?: string;
+  };
+  eventIntelligence?: {
+    eventMatchScore?: number;
+    recommendedEvents?: string[];
+    preferredTopics?: string[];
+    previousEventParticipation?: string[];
+    emailEngagementRate?: string;
+    downloadedContent?: string[];
+    interests?: string[];
+    suggestedInvitationMessage?: string;
+  };
+  afterSalesIntelligence?: {
+    activeProjects?: string[];
+    implementationTimeline?: string;
+    successMilestones?: string[];
+    customerSatisfaction?: string;
+    supportHistory?: string[];
+    renewalOpportunities?: string;
+    upsellOpportunities?: string[];
+    roiAchievements?: string;
+    customerFeedback?: string;
+  };
+  knowledgeHubNotes?: {
+    id: string;
+    author: string;
+    role: string;
+    content: string;
+    category: 'Note' | 'AI Recommendation' | 'Document' | 'Task';
+    timestamp: string;
+  }[];
+}
+
+export interface CommunicationPreferencesDetail {
+  channels: ('Email' | 'Phone' | 'LinkedIn' | 'In-Person')[];
+  preferredTime?: string;
+  communicationTonePreference?: string;
+  decisionTiming?: string;
+  keyStakeholdersToInvolve?: string[];
+}
+
+export interface RecommendedDelcaSolution {
+  title: string;
+  category: string;
+  description: string;
+  expectedRoi: string;
+  valueProposition: string;
+  implementationTimeframe: string;
+}
+
+export interface RecommendedSummit {
+  eventId?: string;
+  title: string;
+  venueOrFormat: string;
+  dateOrQuarter: string;
+  relevanceReasoning: string;
+}
+
+export interface RecommendedWorkshop {
+  title: string;
+  duration: string;
+  targetParticipants: string;
+  keyDeliverables: string[];
+}
+
+export interface RecommendedSpeaker {
+  name: string;
+  title: string;
+  expertiseArea: string;
+  matchReason: string;
+}
+
+export interface SuggestedEmailCopy {
+  subject: string;
+  body: string;
+}
+
+export interface AccountIntelligenceProfile {
+  id: string;
+  executiveId: string;
+  executiveName: string;
+  position: string;
+  company: string;
+  companyId?: string;
+  industry: string;
+  generatedAt: string;
+  updatedAt: string;
+  
+  // Core Sections
+  executiveSummary: string;
+  keyPainPoints: string[];
+  businessPriorities: string[];
+  buyingSignals: string[];
+  communicationPreferences: CommunicationPreferencesDetail;
+  decisionMakingStyle: string;
+  technologyReadiness: {
+    score: number;
+    level: 'High' | 'Medium' | 'Emerging';
+    summary: string;
+  };
+  aiReadiness: {
+    score: number;
+    level: 'High' | 'Medium' | 'Emerging';
+    summary: string;
+  };
+  recommendedDelcaSolution: RecommendedDelcaSolution;
+  recommendedSummit: RecommendedSummit;
+  recommendedWorkshop: RecommendedWorkshop;
+  recommendedSpeaker: RecommendedSpeaker;
+  suggestedSalesPitch: string;
+  suggestedEmail: SuggestedEmailCopy;
+  recommendedNextActions: string[];
+  
+  savedToDatabase: boolean;
 }
 
 export interface DELCAEvent {
@@ -184,6 +417,20 @@ export interface DELCAEvent {
   targetAudience?: string[];
   attendedExecutiveIds?: string[];
   qrCodeToken?: string;
+
+  // Intelligence & ROI Enhancements
+  estimatedBudget?: number;
+  revenueInfluenced?: number;
+  opportunitiesCreatedCount?: number;
+  opportunitiesCreatedValue?: number;
+  dealsWonValue?: number;
+  engagementScore?: number; // 0 - 100
+  aiFollowUpActions?: {
+    actionTitle: string;
+    actionType: 'Schedule Executive Meeting' | 'Send Event Materials' | 'Share Industry Report' | 'Arrange Product Demonstration' | 'Add to Marketing Campaign';
+    businessExplanation: string;
+    recommendedTargetExecIds?: string[];
+  }[];
 }
 
 export interface EventRecommendation {
@@ -229,16 +476,27 @@ export interface InvitationCopy {
   emailBody: string;
 }
 
+export type UserRole = 
+  | 'Administrator' 
+  | 'Marketing' 
+  | 'Sales' 
+  | 'Event Management' 
+  | 'Customer Success' 
+  | 'Leadership';
+
 export interface UserSession {
   isAuthenticated: boolean;
   userName: string;
-  userRole: 'Administrator' | 'Marketing Team' | 'Sales Team';
+  userRole: UserRole;
   userEmail?: string;
+  department?: string;
+  title?: string;
+  avatarUrl?: string;
 }
 
 export interface ActivityLog {
   id: string;
-  userRole: 'Administrator' | 'Marketing Team' | 'Sales Team';
+  userRole: UserRole;
   userName: string;
   action: string;
   timestamp: string;
