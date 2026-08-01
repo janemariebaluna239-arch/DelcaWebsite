@@ -481,11 +481,15 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
         </div>
 
         {/* WORKSPACE TAB NAVIGATION */}
-        <div className="flex items-center space-x-1 bg-navy-950 px-4 sm:px-6 py-2 border-b border-white/10 overflow-x-auto text-xs font-mono">
+        <div className="flex items-center space-x-2 bg-navy-950 px-4 sm:px-6 py-2 border-b border-white/10 overflow-x-auto text-xs font-mono custom-scrollbar shrink-0">
+          <span className="text-slate-400 text-[10px] uppercase font-bold mr-1 shrink-0 hidden md:inline">Jump To Section:</span>
+          
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'overview' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'overview'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <Compass className="w-3.5 h-3.5" />
@@ -494,8 +498,10 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
 
           <button
             onClick={() => setActiveTab('graph')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'graph' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'graph'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <GitFork className="w-3.5 h-3.5" />
@@ -504,8 +510,10 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
 
           <button
             onClick={() => setActiveTab('timeline')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'timeline' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'timeline'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -514,8 +522,10 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
 
           <button
             onClick={() => setActiveTab('meetings')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'meetings' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'meetings'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
@@ -524,8 +534,10 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
 
           <button
             onClick={() => setActiveTab('events')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'events' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'events'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <Award className="w-3.5 h-3.5" />
@@ -534,8 +546,10 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
 
           <button
             onClick={() => setActiveTab('opportunities')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'opportunities' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'opportunities'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <DollarSign className="w-3.5 h-3.5" />
@@ -544,8 +558,10 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
 
           <button
             onClick={() => setActiveTab('documents')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'documents' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'documents'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <Paperclip className="w-3.5 h-3.5" />
@@ -554,8 +570,10 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
 
           <button
             onClick={() => setActiveTab('notes')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'notes' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'notes'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -564,8 +582,10 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
 
           <button
             onClick={() => setActiveTab('referrals')}
-            className={`px-3 py-2 rounded-xl font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 ${
-              activeTab === 'referrals' ? 'bg-cyan-500 text-navy-950 shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 flex items-center space-x-1.5 ${
+              activeTab === 'referrals'
+                ? 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-navy-950 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -596,6 +616,20 @@ Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeStri
                 events={events}
                 onComposeEmail={onComposeEmail}
                 onScheduleMeeting={onScheduleMeeting}
+                onOpenExecutiveProfile={(execId) => {
+                  if (onUpdateExecutive && execId !== executive.id) {
+                    const target = allExecutives.find(e => e.id === execId);
+                    if (target) {
+                      // Switch 360 modal focus to the selected executive
+                      if (onOpenHistory) onOpenHistory(target);
+                    }
+                  }
+                }}
+                onOpenCompanyProfile={(companyName) => {
+                  if (onOpenAccountIntelligence) {
+                    onOpenAccountIntelligence(executive);
+                  }
+                }}
               />
             </div>
           )}

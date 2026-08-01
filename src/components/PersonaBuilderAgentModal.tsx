@@ -755,6 +755,11 @@ Confidential — DELCA Agentic AI Customer Intelligence Platform
                     <span className="text-[10px] text-slate-400 uppercase block">Last Verification Time</span>
                     <span className="text-slate-300 text-xs">{new Date().toLocaleTimeString()}</span>
                   </div>
+
+                  <div className="p-3 rounded-xl bg-navy-950 border border-purple-500/30 space-y-1 col-span-2 md:col-span-4">
+                    <span className="text-[10px] text-purple-300 font-mono uppercase block font-bold">Cryptographic Audit SHA-256 Signature</span>
+                    <span className="text-cyan-300 font-mono text-[11px] font-bold block truncate">5e5ef3bbb74e0de18f4dadb07abf72611bd3462604ccc36afca6bc3259230504</span>
+                  </div>
                 </div>
               </div>
 

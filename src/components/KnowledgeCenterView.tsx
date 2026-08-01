@@ -1174,11 +1174,12 @@ export default function KnowledgeCenterView({
                   <span className="text-slate-400">Target: <strong className="text-white">{rec.targetExecutiveName} ({rec.targetCompanyName})</strong></span>
                   <button
                     onClick={() => {
-                      triggerSyncNotification(`Executed recommendation for ${rec.targetExecutiveName}.`);
+                      setRecommendations(prev => prev.filter(r => r.id !== rec.id));
+                      triggerSyncNotification(`Executed: "${rec.title}". Automatically refreshed outdated status.`);
                     }}
-                    className="px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold border border-cyan-500/30 flex items-center space-x-1.5"
+                    className="px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold border border-cyan-500/30 flex items-center space-x-1.5 transition-all active:scale-95 cursor-pointer"
                   >
-                    <span>Execute Action</span>
+                    <span>Execute & Auto-Remove</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>

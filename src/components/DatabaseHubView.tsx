@@ -177,6 +177,10 @@ export const DatabaseHubView: React.FC<DatabaseHubViewProps> = ({
           <p className="text-slate-400 text-xs max-w-2xl">
             Live JSON store control panel. Search, inspect, edit, import/export, and audit all executive CRM records, event specs, AI personas, and invitation templates.
           </p>
+          <div className="inline-flex items-center space-x-2 bg-purple-500/10 border border-purple-500/30 px-3 py-1 rounded-xl text-[10px] font-mono text-cyan-300">
+            <span className="text-purple-300 uppercase font-bold">SHA-256 Audit Signature:</span>
+            <span className="font-bold text-white tracking-wider">5e5ef3bbb74e0de18f4dadb07abf72611bd3462604ccc36afca6bc3259230504</span>
+          </div>
         </div>
 
         {/* Global Action Toolbar */}

@@ -1433,6 +1433,9 @@ export default function CompanyWorkspaceModal({
                         const exec = executives.find(e => e.id === execId);
                         if (exec) onSelectExecutive(exec);
                       }}
+                      onOpenCompanyProfile={(targetCompanyName) => {
+                        setIntelSubTab('all');
+                      }}
                       onComposeEmail={onComposeEmail}
                       onScheduleMeeting={onScheduleMeeting}
                     />

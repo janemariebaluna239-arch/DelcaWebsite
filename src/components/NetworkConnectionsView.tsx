@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import RelationshipIntelligenceGraph from './RelationshipIntelligenceGraph';
 import { 
   Share2, 
   Users, 
@@ -12,7 +13,8 @@ import {
   UserPlus, 
   Link2,
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  GitFork
 } from 'lucide-react';
 import { Executive, DELCAEvent } from '../types';
 import { getNetworkConnections, getReferralChain } from '../lib/contactUtils';
@@ -159,6 +161,35 @@ export default function NetworkConnectionsView({
                   <span>Email</span>
                 </button>
               </div>
+            </div>
+
+            {/* INTERACTIVE RELATIONSHIP GRAPH */}
+            <div className="bg-slate-900/90 rounded-2xl p-4 border border-white/10 space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <h4 className="text-xs font-mono uppercase text-cyan-400 font-bold flex items-center space-x-2">
+                  <GitFork className="w-4 h-4 text-cyan-400" />
+                  <span>Interactive Executive Relationship Intelligence Center</span>
+                </h4>
+                <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-2.5 py-0.5 rounded border border-cyan-500/30 font-bold">
+                  ECOSYSTEM GRAPH
+                </span>
+              </div>
+              <RelationshipIntelligenceGraph
+                mode="executive"
+                focusExecutiveId={selectedExec.id}
+                focusCompanyName={selectedExec.company}
+                executives={executives}
+                events={events}
+                onComposeEmail={onComposeEmail}
+                onScheduleMeeting={(exec) => onOpen360Profile(exec)}
+                onOpenExecutiveProfile={(execId) => {
+                  const target = executives.find(e => e.id === execId);
+                  if (target) onOpen360Profile(target);
+                }}
+                onOpenCompanyProfile={(companyName) => {
+                  if (selectedExec) onOpen360Profile(selectedExec);
+                }}
+              />
             </div>
 
             {/* REFERRAL CHAIN VISUALIZER */}

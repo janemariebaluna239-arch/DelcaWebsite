@@ -630,6 +630,13 @@ export default function DashboardView({
             opportunities={state.opportunities}
             onComposeEmail={onComposeEmail}
             onScheduleMeeting={onScheduleMeeting}
+            onOpenExecutiveProfile={(execId) => {
+              const exec = state.executives.find(e => e.id === execId);
+              if (exec && onSelectExecutive) onSelectExecutive(exec);
+            }}
+            onOpenCompanyProfile={(companyName) => {
+              onNavigateToTab('companies');
+            }}
           />
         </div>
       )}

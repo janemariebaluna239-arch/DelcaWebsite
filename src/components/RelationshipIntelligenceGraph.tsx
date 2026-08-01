@@ -36,7 +36,8 @@ import {
   Zap, 
   X,
   Compass,
-  HelpCircle
+  HelpCircle,
+  Target
 } from 'lucide-react';
 import { Executive, DELCAEvent, BusinessOpportunity } from '../types';
 
@@ -84,6 +85,14 @@ export interface GraphEdge {
   relationship: 
     | 'Works At'
     | 'Reports To'
+    | 'Decision Maker'
+    | 'Project Sponsor'
+    | 'Influencer'
+    | 'Business Partner'
+    | 'Strategic Contact'
+    | 'Technology Owner'
+    | 'Marketing Contact'
+    | 'Customer Success Contact'
     | 'Parent Company'
     | 'Subsidiary'
     | 'Strategic Partner'
@@ -119,6 +128,10 @@ export interface GraphAIInsight {
   recommendedNextStep: string;
 }
 
+const EMPTY_EXECUTIVES: Executive[] = [];
+const EMPTY_EVENTS: DELCAEvent[] = [];
+const EMPTY_OPPORTUNITIES: BusinessOpportunity[] = [];
+
 export interface RelationshipIntelligenceGraphProps {
   mode?: 'company' | 'executive' | 'global';
   focusCompanyId?: string;
@@ -140,9 +153,9 @@ export default function RelationshipIntelligenceGraph({
   focusCompanyId,
   focusCompanyName = 'BDO Unibank',
   focusExecutiveId,
-  executives = [],
-  events = [],
-  opportunities = [],
+  executives = EMPTY_EXECUTIVES,
+  events = EMPTY_EVENTS,
+  opportunities = EMPTY_OPPORTUNITIES,
   companyInfo,
   onOpenExecutiveProfile,
   onOpenCompanyProfile,
@@ -158,6 +171,25 @@ export default function RelationshipIntelligenceGraph({
   const [selectedNodeTypeFilter, setSelectedNodeTypeFilter] = useState<string>('all');
   const [selectedRelFilter, setSelectedRelFilter] = useState<string>('all');
   const [showBusinessPanel, setShowBusinessPanel] = useState<boolean>(true);
+  const [connectionDepth, setConnectionDepth] = useState<'1st' | '2nd' | 'all'>('2nd');
+  const [layoutStyle, setLayoutStyle] = useState<'sectors' | 'orbit' | 'flow'>('sectors');
+  const [currentExecId, setCurrentExecId] = useState<string | null>(focusExecutiveId || null);
+  const [actionToast, setActionToast] = useState<{ title: string; message: string } | null>(null);
+
+  const showActionToast = (title: string, message: string) => {
+    setActionToast({ title, message });
+    setTimeout(() => {
+      setActionToast(null);
+    }, 4500);
+  };
+
+  // Synchronize center executive when focusExecutiveId prop updates
+  useEffect(() => {
+    if (focusExecutiveId) {
+      setCurrentExecId(focusExecutiveId);
+    }
+  }, [focusExecutiveId]);
+
   const [expandedClusters, setExpandedClusters] = useState<Record<string, boolean>>({
     executives: true,
     tech: true,
@@ -235,9 +267,10 @@ export default function RelationshipIntelligenceGraph({
     const rawAiInsights: GraphAIInsight[] = [];
 
     const centerCompany = focusCompanyName || 'BDO Unibank';
+    const targetExecId = currentExecId || focusExecutiveId || executives[0]?.id;
 
-    if (mode === 'executive' && focusExecutiveId) {
-      const exec = executives.find(e => e.id === focusExecutiveId) || executives[0];
+    if ((mode === 'executive' || currentExecId) && targetExecId) {
+      const exec = executives.find(e => e.id === targetExecId) || executives[0];
       const execName = exec ? exec.fullName : 'Executive';
       const execCompany = exec ? exec.company : centerCompany;
 
@@ -248,23 +281,25 @@ export default function RelationshipIntelligenceGraph({
         type: 'executive',
         sublabel: exec?.position || 'Chief Executive Officer',
         companyName: execCompany,
-        value: 'High Impact Stakeholder',
+        value: 'Center Decision Maker',
         healthScore: exec?.healthScore || 92,
-        x: 450,
-        y: 300,
-        clusterId: 'center'
+        x: 400,
+        y: 280,
+        clusterId: 'center',
+        meta: { execId: exec?.id, isCenter: true }
       });
 
-      // Executive's Company
+      // Executive's Company (Top Center)
       rawNodes.push({
         id: 'exec-company',
         label: execCompany,
         type: 'strategic_account',
         sublabel: 'Primary Organization',
         healthScore: 94,
-        x: 250,
-        y: 180,
-        clusterId: 'structure'
+        x: 400,
+        y: 85,
+        clusterId: 'structure',
+        meta: { companyName: execCompany }
       });
       rawEdges.push({
         id: 'e-exec-company',
@@ -277,11 +312,10 @@ export default function RelationshipIntelligenceGraph({
         lastInteractionDate: '2026-03-05'
       });
 
-      // Related C-Suite Peers
-      const peerExecs = executives.filter(e => e.id !== focusExecutiveId).slice(0, 3);
+      // Related C-Suite Peers & Connected Decision Makers (Left Column)
+      const peerExecs = executives.filter(e => e.id !== exec?.id).slice(0, 4);
       peerExecs.forEach((peer, idx) => {
         const nodeId = `peer-${peer.id}`;
-        const angle = (idx * (Math.PI / 2)) - (Math.PI / 4);
         rawNodes.push({
           id: nodeId,
           label: peer.fullName,
@@ -289,31 +323,76 @@ export default function RelationshipIntelligenceGraph({
           sublabel: peer.position,
           companyName: peer.company,
           healthScore: peer.healthScore || 85,
-          x: 650 + Math.cos(angle) * 160,
-          y: 200 + Math.sin(angle) * 160,
-          clusterId: 'executives'
+          x: 130,
+          y: 190 + (idx * 85),
+          clusterId: 'executives',
+          meta: { execId: peer.id }
         });
         rawEdges.push({
           id: `e-exec-peer-${idx}`,
           source: 'center-exec',
           target: nodeId,
-          relationship: 'Executive Connection',
-          strength: idx === 0 ? 'strong' : 'medium',
-          score: 88 - idx * 10,
-          details: `Frequent co-attendees in regional C-Suite committees.`,
+          relationship: idx === 0 ? 'Reports To' : idx === 1 ? 'Decision Maker' : idx === 2 ? 'Project Sponsor' : 'Influencer',
+          strength: idx === 0 ? 'strong' : idx === 1 ? 'strong' : 'medium',
+          score: 90 - idx * 8,
+          details: `Connected C-Suite stakeholder in ${execCompany} executive committee.`,
           lastInteractionDate: '2026-02-20'
         });
       });
 
-      // Opportunities
+      // 2nd-Level Expansion Nodes (Subsidiary, Tech Stack & Events)
+      if (connectionDepth === '2nd' || connectionDepth === 'all') {
+        // Subsidiary (Top Left)
+        rawNodes.push({
+          id: 'exec-sub-1',
+          label: `${execCompany} Digital Arm`,
+          type: 'subsidiary',
+          sublabel: 'Fintech & Tech Subsidiary',
+          x: 210,
+          y: 85,
+          clusterId: 'structure',
+          meta: { companyName: `${execCompany} Digital` }
+        });
+        rawEdges.push({
+          id: 'e-exec-sub-1',
+          source: 'exec-company',
+          target: 'exec-sub-1',
+          relationship: 'Subsidiary',
+          strength: 'strong',
+          score: 90,
+          details: `Technology subsidiary reporting to ${execCompany}.`
+        });
+
+        // ERP Technology Vendor (Bottom Center)
+        rawNodes.push({
+          id: 'exec-erp-1',
+          label: 'SAP S/4HANA Cloud Engine',
+          type: 'erp_vendor',
+          sublabel: 'Core Enterprise ERP',
+          x: 400,
+          y: 475,
+          clusterId: 'tech'
+        });
+        rawEdges.push({
+          id: 'e-exec-erp-1',
+          source: 'center-exec',
+          target: 'exec-erp-1',
+          relationship: 'Technology Partner',
+          strength: 'strong',
+          score: 92,
+          details: `${execName} is executive sponsor for enterprise ERP migration.`
+        });
+      }
+
+      // Opportunities (Right Column)
       rawNodes.push({
         id: 'exec-opp-1',
         label: '$450,000 ERP Cloud Modernization',
         type: 'opportunity',
         sublabel: 'Proposal Transmitted',
         value: '$450,000',
-        x: 220,
-        y: 420,
+        x: 670,
+        y: 210,
         clusterId: 'opportunities'
       });
       rawEdges.push({
@@ -327,14 +406,34 @@ export default function RelationshipIntelligenceGraph({
         lastInteractionDate: '2026-03-01'
       });
 
-      // Events
+      rawNodes.push({
+        id: 'exec-opp-2',
+        label: '$320,000 AI Agent Deployment',
+        type: 'opportunity',
+        sublabel: 'Technical Review Stage',
+        value: '$320,000',
+        x: 670,
+        y: 330,
+        clusterId: 'opportunities'
+      });
+      rawEdges.push({
+        id: 'e-exec-opp-2',
+        source: 'center-exec',
+        target: 'exec-opp-2',
+        relationship: 'Sales Owner',
+        strength: 'medium',
+        score: 86,
+        details: 'Executive sponsor for C-Suite GenAI assistant project.'
+      });
+
+      // Events (Top Left Peripheral)
       rawNodes.push({
         id: 'exec-event-1',
         label: 'ASEAN C-Suite Summit 2026',
         type: 'event',
         sublabel: 'VIP Keynote',
-        x: 620,
-        y: 440,
+        x: 75,
+        y: 85,
         clusterId: 'events'
       });
       rawEdges.push({
@@ -348,14 +447,14 @@ export default function RelationshipIntelligenceGraph({
         lastInteractionDate: '2026-02-15'
       });
 
-      // AI Recommendation
+      // AI Recommendation (Top Right Peripheral)
       rawNodes.push({
         id: 'exec-ai-1',
         label: 'Schedule One-on-One ERP Briefing',
         type: 'ai_recommendation',
         sublabel: 'High Conversion Probability (95%)',
-        x: 450,
-        y: 120,
+        x: 620,
+        y: 85,
         clusterId: 'ai'
       });
       rawEdges.push({
@@ -392,19 +491,22 @@ export default function RelationshipIntelligenceGraph({
         companyName: centerCompany,
         value: companyInfo?.annualRevenue || '₱150B+ Revenue',
         healthScore: 94,
-        x: 450,
-        y: 300,
+        x: 400,
+        y: 280,
         clusterId: 'center'
       });
 
-      // 1. CORPORATE STRUCTURE CLUSTER (Parent & Subsidiaries)
+      // 1. CORPORATE STRUCTURE CLUSTER (Top Row)
+      const sub1Name = companyInfo?.keySubsidiaries?.[0] || `${centerCompany} Digital Arm`;
+      const sub2Name = companyInfo?.keySubsidiaries?.[1] || `${centerCompany} Capital & Wealth`;
+
       rawNodes.push({
         id: 'node-parent',
-        label: `${centerCompany} Holdings Inc.`,
+        label: `${centerCompany} Group`,
         type: 'parent_company',
-        sublabel: 'Parent Equity Consortium',
-        x: 450,
-        y: 110,
+        sublabel: 'Parent Holding Consortium',
+        x: 400,
+        y: 85,
         clusterId: 'structure'
       });
       rawEdges.push({
@@ -414,17 +516,17 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Parent Company',
         strength: 'strong',
         score: 100,
-        details: '100% Equity Controlling Parent Corporation.',
+        details: 'Controlling Parent Corporation.',
         lastInteractionDate: '2026-01-15'
       });
 
       rawNodes.push({
         id: 'node-sub-1',
-        label: `${centerCompany} Digital Solutions Inc.`,
+        label: sub1Name,
         type: 'subsidiary',
-        sublabel: 'Fintech & Mobile Banking Unit',
-        x: 230,
-        y: 180,
+        sublabel: 'Operating Division / Subsidiary',
+        x: 210,
+        y: 85,
         clusterId: 'structure'
       });
       rawEdges.push({
@@ -434,17 +536,17 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Subsidiary',
         strength: 'strong',
         score: 90,
-        details: 'Wholly-owned technology and digital banking subsidiary.',
+        details: 'Key operating subsidiary.',
         lastInteractionDate: '2026-02-10'
       });
 
       rawNodes.push({
         id: 'node-sub-2',
-        label: `${centerCompany} Capital & Wealth Mgmt`,
+        label: sub2Name,
         type: 'subsidiary',
-        sublabel: 'Investment & Treasury Unit',
-        x: 670,
-        y: 180,
+        sublabel: 'Strategic Division',
+        x: 590,
+        y: 85,
         clusterId: 'structure'
       });
       rawEdges.push({
@@ -454,33 +556,33 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Subsidiary',
         strength: 'medium',
         score: 75,
-        details: 'Regional wealth management and private banking arm.',
+        details: 'Strategic business unit arm.',
         lastInteractionDate: '2026-01-28'
       });
 
-      // 2. EXECUTIVES CLUSTER
-      const cSuiteRoles = [
-        { name: 'Nestor Tan', title: 'Chief Executive Officer (CEO)', x: 200, y: 310, strength: 'strong' as RelationshipStrength, score: 96 },
-        { name: 'Alexander Wright', title: 'Chief Technology Officer (CTO)', x: 260, y: 440, strength: 'strong' as RelationshipStrength, score: 92 },
-        { name: 'David Lee', title: 'Chief Information Officer (CIO)', x: 640, y: 440, strength: 'medium' as RelationshipStrength, score: 82 },
-        { name: 'Maria Santos', title: 'Chief Operating Officer (COO)', x: 700, y: 310, strength: 'weak' as RelationshipStrength, score: 58 }
-      ];
+      // 2. EXECUTIVES CLUSTER (Left Column - Real Roster for focused company)
+      const companyExecs = executives.filter(e =>
+        (focusCompanyId && e.companyId === focusCompanyId) ||
+        (e.company && e.company.toLowerCase() === centerCompany.toLowerCase())
+      );
+      const displayExecs = companyExecs.length > 0 ? companyExecs.slice(0, 4) : executives.slice(0, 4);
 
-      cSuiteRoles.forEach((exec, idx) => {
+      displayExecs.forEach((exec, idx) => {
         const nodeId = `exec-node-${idx}`;
-        const matchedExec = executives.find(e => e.fullName.toLowerCase().includes(exec.name.toLowerCase().split(' ')[0])) || executives[idx % (executives.length || 1)];
+        const execPositionsY = [190, 285, 380, 475];
+        const execStrengths: RelationshipStrength[] = ['strong', 'strong', 'medium', 'weak'];
 
         rawNodes.push({
           id: nodeId,
-          label: matchedExec?.fullName || exec.name,
+          label: exec.fullName,
           type: 'executive',
-          sublabel: matchedExec?.position || exec.title,
-          companyName: centerCompany,
-          healthScore: matchedExec?.healthScore || exec.score,
-          x: exec.x,
-          y: exec.y,
+          sublabel: exec.position,
+          companyName: exec.company,
+          healthScore: exec.healthScore || (95 - idx * 7),
+          x: 130,
+          y: execPositionsY[idx] || (190 + idx * 85),
           clusterId: 'executives',
-          meta: { execId: matchedExec?.id }
+          meta: { execId: exec.id }
         });
 
         rawEdges.push({
@@ -488,14 +590,13 @@ export default function RelationshipIntelligenceGraph({
           source: 'center-company',
           target: nodeId,
           relationship: 'Works At',
-          strength: exec.strength,
-          score: exec.score,
-          details: `C-Suite Stakeholder at ${centerCompany}.`,
+          strength: execStrengths[idx] || 'medium',
+          score: exec.healthScore || (90 - idx * 5),
+          details: `${exec.position} at ${exec.company}.`,
           lastInteractionDate: '2026-03-02'
         });
 
-        // Add reporting line between CEO and CTO
-        if (idx === 1) {
+        if (idx === 1 && displayExecs.length > 1) {
           rawEdges.push({
             id: `e-reports-1`,
             source: nodeId,
@@ -503,19 +604,22 @@ export default function RelationshipIntelligenceGraph({
             relationship: 'Reports To',
             strength: 'strong',
             score: 95,
-            details: 'CTO reports directly to the Chief Executive Officer.'
+            details: `${exec.fullName} reports to ${displayExecs[0].fullName} (${displayExecs[0].position}).`
           });
         }
       });
 
-      // 3. TECH STACK & ALLIANCES CLUSTER
+      // 3. TECH STACK & ALLIANCES CLUSTER (Bottom Row - Real tech stack if present)
+      const tech1Name = companyInfo?.techStack?.[0] || 'SAP S/4HANA Enterprise';
+      const tech2Name = companyInfo?.techStack?.[1] || 'AWS Cloud Infrastructure';
+
       rawNodes.push({
         id: 'node-sap',
-        label: 'SAP S/4HANA Cloud Engine',
+        label: tech1Name,
         type: 'erp_vendor',
-        sublabel: 'Core ERP & Financial Ledger',
-        x: 450,
-        y: 490,
+        sublabel: 'Core Technology Stack',
+        x: 400,
+        y: 475,
         clusterId: 'tech'
       });
       rawEdges.push({
@@ -525,17 +629,17 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Technology Partner',
         strength: 'strong',
         score: 94,
-        details: 'Active ERP backbone undergoing digital cloud migration.',
+        details: 'Active core enterprise technology deployment.',
         lastInteractionDate: '2026-02-18'
       });
 
       rawNodes.push({
         id: 'node-aws',
-        label: 'Amazon Web Services (AWS)',
+        label: tech2Name,
         type: 'tech_partner',
-        sublabel: 'Multi-Region Cloud Landing Zone',
-        x: 330,
-        y: 530,
+        sublabel: 'Cloud Infrastructure Landing Zone',
+        x: 250,
+        y: 520,
         clusterId: 'tech'
       });
       rawEdges.push({
@@ -545,7 +649,7 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Technology Partner',
         strength: 'strong',
         score: 90,
-        details: 'Primary cloud host for core transactional microservices.',
+        details: 'Primary cloud hosting environment.',
         lastInteractionDate: '2026-02-01'
       });
 
@@ -554,8 +658,8 @@ export default function RelationshipIntelligenceGraph({
         label: 'DELCA EIRMS Platform',
         type: 'crm_platform',
         sublabel: 'C-Suite Relationship Intelligence',
-        x: 570,
-        y: 530,
+        x: 550,
+        y: 520,
         clusterId: 'tech'
       });
       rawEdges.push({
@@ -565,19 +669,31 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Existing Client',
         strength: 'strong',
         score: 98,
-        details: 'Deployed across 250 C-Suite seats with 99.9% uptime.',
+        details: 'Deployed across C-Suite leadership team with 99.9% uptime.',
         lastInteractionDate: '2026-03-10'
       });
 
-      // 4. SALES OPPORTUNITIES CLUSTER
+      // 4. SALES OPPORTUNITIES CLUSTER (Right Column - Real opportunities for company execs)
+      const companyOpps = displayExecs.flatMap(e => e.opportunities || []);
+      const opp1 = companyOpps[0] || { title: 'Enterprise ERP & Cloud Modernization', amount: 450000, formattedValue: '₱25,000,000', stage: 'Contract Review' };
+      const opp2 = companyOpps[1] || { title: 'GenAI Executive Assistant & Intelligence', amount: 310000, formattedValue: '₱18,000,000', stage: 'Proposal Sent' };
+
+      const formatVal = (opp: any) => {
+        if (!opp) return '₱15,000,000';
+        if (opp.formattedValue) return opp.formattedValue;
+        if (opp.amount) return `₱${opp.amount.toLocaleString()}`;
+        if (opp.value) return `₱${opp.value.toLocaleString()}`;
+        return '₱15,000,000';
+      };
+
       rawNodes.push({
         id: 'node-opp-1',
-        label: '$450,000 ERP Cloud Modernization',
+        label: opp1.title,
         type: 'opportunity',
-        sublabel: 'Contract Review Stage',
-        value: '$450,000',
-        x: 100,
-        y: 420,
+        sublabel: `${opp1.stage} Stage`,
+        value: formatVal(opp1),
+        x: 670,
+        y: 190,
         clusterId: 'opportunities'
       });
       rawEdges.push({
@@ -587,18 +703,18 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Business Opportunity',
         strength: 'strong',
         score: 92,
-        details: 'Zero-downtime ERP migration and DELCA intelligence suite integration.',
+        details: `Active high-priority deal for ${centerCompany}.`,
         lastInteractionDate: '2026-03-01'
       });
 
       rawNodes.push({
         id: 'node-opp-2',
-        label: '$310,000 GenAI C-Suite Assistant',
+        label: opp2.title,
         type: 'opportunity',
-        sublabel: 'Proposal Generated',
-        value: '$310,000',
-        x: 800,
-        y: 420,
+        sublabel: `${opp2.stage} Stage`,
+        value: formatVal(opp2),
+        x: 670,
+        y: 300,
         clusterId: 'opportunities'
       });
       rawEdges.push({
@@ -608,18 +724,19 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Business Opportunity',
         strength: 'medium',
         score: 85,
-        details: 'Automated executive speech synthesis and real-time sentiment tracking.',
+        details: `C-Suite technology expansion opportunity.`,
         lastInteractionDate: '2026-02-22'
       });
 
-      // 5. VIP EVENTS CLUSTER
+      // 5. VIP EVENTS CLUSTER (Top Left Peripheral)
+      const matchedEvent = events[0] || { name: 'Asia-Pacific Cloud ERP & Financial Summit 2026', location: 'Manila' };
       rawNodes.push({
         id: 'node-event-1',
-        label: 'ASEAN C-Suite Summit 2026',
+        label: matchedEvent.name,
         type: 'event',
-        sublabel: 'Manila Keynote Conference',
-        x: 130,
-        y: 200,
+        sublabel: 'VIP Keynote Conference',
+        x: 75,
+        y: 85,
         clusterId: 'events'
       });
       rawEdges.push({
@@ -629,18 +746,18 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Attended Event',
         strength: 'strong',
         score: 96,
-        details: 'CEO & CTO confirmed as keynote panelists.',
+        details: `${displayExecs[0]?.fullName || 'Executive Leadership'} confirmed for upcoming summit.`,
         lastInteractionDate: '2026-02-15'
       });
 
-      // 6. AI RECOMMENDATION NODE
+      // 6. AI RECOMMENDATION NODE (Top Right & Bottom Right Peripherals)
       rawNodes.push({
         id: 'node-ai-rec-1',
         label: 'Deliver BSP Data Compliance Dossier',
         type: 'ai_recommendation',
         sublabel: 'High Impact Opportunity Trigger',
-        x: 770,
-        y: 200,
+        x: 670,
+        y: 410,
         clusterId: 'ai'
       });
       rawEdges.push({
@@ -650,59 +767,114 @@ export default function RelationshipIntelligenceGraph({
         relationship: 'Knowledge Source',
         strength: 'new',
         score: 95,
-        details: 'Recommended based on upcoming BSP digital banking regulatory deadline.',
+        details: 'Recommended based on upcoming digital banking regulatory compliance mandates.',
         lastInteractionDate: '2026-03-12'
       });
 
       // AI Insights
+      const topLeadExec = displayExecs[0];
+      const secondLeadExec = displayExecs[1] || displayExecs[0];
+
       rawAiInsights.push(
         {
           id: 'INS-COMP-1',
-          title: 'Accelerate SAP Cloud Migration ($450K Deal)',
+          title: `Accelerate Cloud Migration Deal (${formatVal(opp1)})`,
           type: 'High-Value Exec',
           targetNodeId: 'node-opp-1',
           confidenceScore: 95,
-          impactValue: '+$450,000 Opportunity',
-          explanationWhy: `Detection of SEC filing $100M+ cloud budget allocation and recent appointment of Cloud Migration Directors.`,
-          evidenceTrigger: 'SAP S/4HANA node linked to $450K deal and CTO Alexander Wright.',
-          recommendedNextStep: 'Schedule technical architecture review with CTO and Cloud Lead.'
+          impactValue: `+${formatVal(opp1)} Potential`,
+          explanationWhy: `Detection of SEC filing cloud budget allocation and recent C-Suite appointment at ${centerCompany}.`,
+          evidenceTrigger: `${tech1Name} node linked to active deal sponsored by ${topLeadExec?.fullName || 'Executive Leadership'}.`,
+          recommendedNextStep: `Schedule technical architecture review with ${topLeadExec?.fullName} (${topLeadExec?.position}).`
         },
         {
           id: 'INS-COMP-2',
-          title: 'Uncontacted Stakeholder Risk: Chief Operating Officer',
+          title: `Executive Stakeholder Engagement: ${secondLeadExec?.position}`,
           type: 'Relationship Gap',
-          targetNodeId: 'exec-node-3',
+          targetNodeId: 'exec-node-1',
           confidenceScore: 88,
           impactValue: 'Mitigates Procurement Bottleneck',
-          explanationWhy: 'COO Maria Santos has 0 recorded DELCA interactions in the past 60 days despite influencing operational budget sign-off.',
-          evidenceTrigger: 'Dormant relationship edge detected with COO role.',
-          recommendedNextStep: 'Issue VIP invitation to ASEAN C-Suite Summit.'
+          explanationWhy: `${secondLeadExec?.fullName} (${secondLeadExec?.position}) influences technology sign-off at ${centerCompany}.`,
+          evidenceTrigger: `Relationship edge active with ${secondLeadExec?.fullName}.`,
+          recommendedNextStep: `Issue VIP invitation to ${matchedEvent.name}.`
         },
         {
           id: 'INS-COMP-3',
-          title: 'Cross-Sell: Digital Solutions Subsidiary Expansion',
+          title: `Cross-Sell: ${sub1Name} Subsidiary Expansion`,
           type: 'Cross-Sell Opportunity',
           targetNodeId: 'node-sub-1',
           confidenceScore: 92,
-          impactValue: '+$180,000 ARR Potential',
-          explanationWhy: `${centerCompany} Digital Solutions operates on separate infrastructure without DELCA EIRMS seats.`,
-          evidenceTrigger: 'Subsidiary node has strong parent link but zero active module seats.',
-          recommendedNextStep: 'Request warm introduction via Group CTO Alexander Wright.'
+          impactValue: 'Expansion Potential',
+          explanationWhy: `${sub1Name} operates under ${centerCompany} group with dedicated infrastructure.`,
+          evidenceTrigger: 'Subsidiary node has strong parent link.',
+          recommendedNextStep: `Request warm introduction via ${topLeadExec?.fullName}.`
         }
       );
     }
 
     return { initialNodes: rawNodes, edges: rawEdges, aiInsights: rawAiInsights };
-  }, [mode, focusCompanyId, focusCompanyName, focusExecutiveId, executives, events, opportunities, companyInfo]);
+  }, [mode, focusCompanyId, focusCompanyName, focusExecutiveId, currentExecId, executives, events, opportunities, companyInfo]);
 
-  // Sync initial node positions or maintain user-dragged overrides
+  const nodeIdsKey = useMemo(() => initialNodes.map(n => n.id).join(','), [initialNodes]);
+
+  // Sync node positions based on selected layoutStyle
   useEffect(() => {
     const posMap: Record<string, { x: number; y: number }> = {};
-    initialNodes.forEach(node => {
-      posMap[node.id] = { x: node.x, y: node.y };
+    const centerNode = initialNodes.find(n => n.clusterId === 'center' || n.meta?.isCenter) || initialNodes[0];
+    const nonCenterNodes = initialNodes.filter(n => n.id !== centerNode?.id);
+
+    if (layoutStyle === 'orbit') {
+      if (centerNode) posMap[centerNode.id] = { x: 400, y: 280 };
+      const total = nonCenterNodes.length || 1;
+      nonCenterNodes.forEach((node, i) => {
+        const radius = ['executives', 'structure'].includes(node.clusterId || '') ? 180 : 270;
+        const angle = (2 * Math.PI * i) / total - Math.PI / 2;
+        posMap[node.id] = {
+          x: Math.round(400 + Math.cos(angle) * radius),
+          y: Math.round(280 + Math.sin(angle) * radius)
+        };
+      });
+    } else if (layoutStyle === 'flow') {
+      if (centerNode) posMap[centerNode.id] = { x: 400, y: 280 };
+      const groupCounts: Record<string, number> = {};
+      nonCenterNodes.forEach(node => {
+        const cid = node.clusterId || 'other';
+        groupCounts[cid] = (groupCounts[cid] || 0) + 1;
+        const idx = groupCounts[cid] - 1;
+
+        if (cid === 'structure') {
+          posMap[node.id] = { x: 100, y: 100 + idx * 110 };
+        } else if (cid === 'executives') {
+          posMap[node.id] = { x: 250, y: 100 + idx * 100 };
+        } else if (cid === 'tech') {
+          posMap[node.id] = { x: 550, y: 100 + idx * 110 };
+        } else if (cid === 'opportunities') {
+          posMap[node.id] = { x: 690, y: 120 + idx * 120 };
+        } else {
+          posMap[node.id] = { x: idx % 2 === 0 ? 100 : 690, y: 480 };
+        }
+      });
+    } else {
+      // Default: 'sectors' layout
+      initialNodes.forEach(node => {
+        posMap[node.id] = { x: node.x, y: node.y };
+      });
+    }
+
+    setNodePositions(prev => {
+      const keys = Object.keys(posMap);
+      let changed = keys.length !== Object.keys(prev).length;
+      if (!changed) {
+        for (const k of keys) {
+          if (!prev[k] || prev[k].x !== posMap[k].x || prev[k].y !== posMap[k].y) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      return changed ? posMap : prev;
     });
-    setNodePositions(prev => ({ ...posMap, ...prev }));
-  }, [initialNodes]);
+  }, [nodeIdsKey, layoutStyle]);
 
   // Combined Nodes with dynamic positions
   const nodes = useMemo(() => {
@@ -786,6 +958,32 @@ export default function RelationshipIntelligenceGraph({
   // Node Click
   const handleNodeClick = (node: GraphNode) => {
     setSelectedNodeId(node.id === selectedNodeId ? null : node.id);
+    if (!showBusinessPanel) {
+      setShowBusinessPanel(true);
+      showActionToast('Node Selected', `Opened details panel for ${node.label}.`);
+    }
+  };
+
+  // Primary Focal Center Node
+  const focalCenterNode = useMemo(() => {
+    return nodes.find(n => n.clusterId === 'center' || n.meta?.isCenter) || nodes[0];
+  }, [nodes]);
+
+  const handleCenterOnFocalNode = () => {
+    setZoom(1.0);
+    if (containerRef.current && focalCenterNode) {
+      const width = containerRef.current.clientWidth || 800;
+      const height = containerRef.current.clientHeight || 500;
+      const targetPanX = Math.round((width / 2) - focalCenterNode.x);
+      const targetPanY = Math.round((height / 2) - focalCenterNode.y);
+      setPan({ x: targetPanX, y: targetPanY });
+    } else {
+      setPan({ x: 0, y: 0 });
+    }
+    if (focalCenterNode) {
+      setSelectedNodeId(focalCenterNode.id);
+    }
+    showActionToast('Focal Center Locked', `Centered zoom view on primary decision entity: ${focalCenterNode?.label || 'Center Entity'}.`);
   };
 
   // Zoom & Pan Handlers
@@ -832,6 +1030,28 @@ export default function RelationshipIntelligenceGraph({
   const selectedNode = useMemo(() => {
     return nodes.find(n => n.id === selectedNodeId) || null;
   }, [nodes, selectedNodeId]);
+
+  // Handle Execute AI Action
+  const handleExecuteAIAction = (insight: GraphAIInsight) => {
+    const targetNode = nodes.find(n => n.id === insight.targetNodeId);
+    const targetExec = executives.find(e => e.id === targetNode?.meta?.execId || e.fullName.toLowerCase().includes(insight.title.toLowerCase().split(' ')[0]));
+
+    if (targetExec && onScheduleMeeting && (insight.recommendedNextStep?.toLowerCase().includes('meeting') || insight.title.toLowerCase().includes('briefing') || insight.title.toLowerCase().includes('introduction'))) {
+      onScheduleMeeting(targetExec);
+      showActionToast('Meeting Scheduler Initialized', `Opened priority C-Suite meeting scheduler for ${targetExec.fullName} (${targetExec.position}).`);
+    } else if (targetExec && onComposeEmail && (insight.recommendedNextStep?.toLowerCase().includes('email') || insight.recommendedNextStep?.toLowerCase().includes('outreach'))) {
+      onComposeEmail(targetExec);
+      showActionToast('Email Composer Initialized', `Drafted strategic executive outreach to ${targetExec.fullName}.`);
+    } else if (targetExec && onOpenExecutiveProfile) {
+      onOpenExecutiveProfile(targetExec.id);
+      showActionToast('Executive Profile Opened', `Navigated to 360° workspace for ${targetExec.fullName}.`);
+    } else if (onOpenCompanyProfile && focusCompanyName) {
+      onOpenCompanyProfile(focusCompanyName);
+      showActionToast('Company Workspace Opened', `Navigated to intelligence workspace for ${focusCompanyName}.`);
+    } else {
+      showActionToast('AI Action Executed', `Executed: "${insight.title}". Updated DELCA Relationship Intelligence Center.`);
+    }
+  };
 
   // Edges related to Selected Node
   const selectedNodeEdges = useMemo(() => {
@@ -894,6 +1114,77 @@ export default function RelationshipIntelligenceGraph({
 
           {/* Canvas Controls */}
           <div className="flex items-center space-x-1.5">
+            {/* Layout Style Picker */}
+            <div className="flex items-center space-x-1 bg-slate-950 p-1 rounded-xl border border-white/10 text-[10px] font-mono">
+              <button
+                onClick={() => setLayoutStyle('sectors')}
+                className={`px-2 py-0.5 rounded-lg transition-all ${
+                  layoutStyle === 'sectors' ? 'bg-cyan-500 text-navy-950 font-bold' : 'text-slate-400 hover:text-white'
+                }`}
+                title="Structured 4-Quadrant Sectors Layout"
+              >
+                🏛 Sectors
+              </button>
+              <button
+                onClick={() => setLayoutStyle('orbit')}
+                className={`px-2 py-0.5 rounded-lg transition-all ${
+                  layoutStyle === 'orbit' ? 'bg-cyan-500 text-navy-950 font-bold' : 'text-slate-400 hover:text-white'
+                }`}
+                title="Radial Concentric Orbit Ring"
+              >
+                ⭕ Orbit
+              </button>
+              <button
+                onClick={() => setLayoutStyle('flow')}
+                className={`px-2 py-0.5 rounded-lg transition-all ${
+                  layoutStyle === 'flow' ? 'bg-cyan-500 text-navy-950 font-bold' : 'text-slate-400 hover:text-white'
+                }`}
+                title="Value Stream Pipeline Flow"
+              >
+                📊 Flow
+              </button>
+            </div>
+
+            {/* Focal Center HUD Badge */}
+            <div className="flex items-center space-x-2 bg-gradient-to-r from-amber-500/20 via-cyan-500/20 to-slate-950 border border-amber-500/40 px-2.5 py-1 rounded-xl text-xs font-mono shrink-0">
+              <span className="text-amber-400 font-bold uppercase text-[10px] tracking-wider flex items-center space-x-1">
+                <Target className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="hidden sm:inline">Zoom Center:</span>
+              </span>
+              <span className="font-bold text-white truncate max-w-[130px] sm:max-w-[180px]">
+                {focalCenterNode?.label || 'Center Entity'}
+              </span>
+              <button
+                onClick={handleCenterOnFocalNode}
+                className="px-2 py-0.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-navy-950 font-black text-[10px] transition-all shadow-sm active:scale-95 cursor-pointer shrink-0"
+                title="Recenter Zoom on Focal Entity"
+              >
+                🎯 RECENTER
+              </button>
+            </div>
+
+            {/* Depth Selector */}
+            <div className="flex items-center space-x-1 bg-slate-950 p-1 rounded-xl border border-white/10 text-[10px] font-mono">
+              <button
+                onClick={() => setConnectionDepth('1st')}
+                className={`px-2 py-0.5 rounded-lg transition-all ${
+                  connectionDepth === '1st' ? 'bg-purple-500 text-white font-bold' : 'text-slate-400 hover:text-white'
+                }`}
+                title="1st Level Direct Connections"
+              >
+                1st Level
+              </button>
+              <button
+                onClick={() => setConnectionDepth('2nd')}
+                className={`px-2 py-0.5 rounded-lg transition-all ${
+                  connectionDepth === '2nd' ? 'bg-purple-500 text-white font-bold' : 'text-slate-400 hover:text-white'
+                }`}
+                title="2nd Level Extended Network"
+              >
+                2nd Level
+              </button>
+            </div>
+
             <button
               onClick={handleZoomIn}
               className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs transition-colors"
@@ -918,12 +1209,15 @@ export default function RelationshipIntelligenceGraph({
 
             <button
               onClick={() => setShowBusinessPanel(prev => !prev)}
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono font-bold flex items-center space-x-1 transition-colors ${
-                showBusinessPanel ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-800 text-slate-400 border-white/10 hover:text-white'
+              className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center space-x-1.5 transition-all active:scale-95 cursor-pointer ${
+                showBusinessPanel
+                  ? 'bg-slate-800 text-cyan-300 border-cyan-500/40 hover:bg-slate-700'
+                  : 'bg-cyan-500 text-navy-950 border-cyan-400 shadow-lg shadow-cyan-500/30 hover:bg-cyan-400'
               }`}
+              title={showBusinessPanel ? 'Expand Graph Canvas (Hide Side Panel)' : 'Show Enterprise Insights Side Panel'}
             >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Insights Panel</span>
+              {showBusinessPanel ? <Maximize2 className="w-3.5 h-3.5 text-cyan-400" /> : <BarChart3 className="w-3.5 h-3.5 text-navy-950" />}
+              <span>{showBusinessPanel ? 'Expand Graph ↗' : 'Show Panel'}</span>
             </button>
           </div>
         </div>
@@ -960,9 +1254,41 @@ export default function RelationshipIntelligenceGraph({
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
           className="flex-1 w-full relative cursor-grab active:cursor-grabbing select-none overflow-hidden"
           style={{ minHeight: '480px' }}
         >
+          {/* Floating Show Side Panel Overlay (When Canvas is Expanded) */}
+          {!showBusinessPanel && (
+            <div className="absolute top-3 right-3 z-40 pointer-events-auto">
+              <button
+                onClick={() => setShowBusinessPanel(true)}
+                className="px-3 py-1.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 text-cyan-300 border border-cyan-500/50 text-xs font-mono font-bold flex items-center space-x-2 shadow-2xl shadow-cyan-500/30 backdrop-blur-md transition-all active:scale-95 cursor-pointer"
+                title="Open Enterprise Insights Side Panel"
+              >
+                <BarChart3 className="w-4 h-4 text-cyan-400" />
+                <span>Show Insights Panel</span>
+              </button>
+            </div>
+          )}
+          {/* Action Execution Toast Alert Banner */}
+          {actionToast && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-cyan-500/50 shadow-2xl shadow-cyan-500/20 px-4 py-2.5 rounded-2xl flex items-center space-x-3 pointer-events-auto backdrop-blur-md">
+              <div className="w-7 h-7 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center shrink-0">
+                <Zap className="w-4 h-4 text-cyan-400 animate-pulse" />
+              </div>
+              <div className="space-y-0.5">
+                <h5 className="text-xs font-bold text-cyan-300 font-mono">
+                  {actionToast.title}
+                </h5>
+                <p className="text-[11px] text-slate-200">{actionToast.message}</p>
+              </div>
+              <button onClick={() => setActionToast(null)} className="text-slate-400 hover:text-white p-1">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Background Grid Pattern */}
           <div 
             className="absolute inset-0 pointer-events-none opacity-20"
@@ -1071,6 +1397,7 @@ export default function RelationshipIntelligenceGraph({
               const isHovered = hoveredNodeId === node.id;
               const isConnected = connectedNodeIds.has(node.id);
               const isFaded = activeFocusId && !isConnected;
+              const isCenterNode = node.clusterId === 'center' || node.meta?.isCenter;
 
               return (
                 <div
@@ -1094,9 +1421,16 @@ export default function RelationshipIntelligenceGraph({
                     isFaded ? 'opacity-20 scale-90' : 'opacity-100 scale-100'
                   }`}
                 >
+                  {/* Pulsing Target Ring for Focal Center Node */}
+                  {isCenterNode && (
+                    <div className="absolute -inset-2.5 rounded-3xl bg-gradient-to-r from-amber-500/25 via-cyan-500/35 to-amber-500/25 border-2 border-amber-400/80 animate-pulse pointer-events-none shadow-2xl shadow-amber-500/30" />
+                  )}
+
                   <div
                     className={`relative group p-2.5 rounded-2xl flex items-center space-x-2.5 border transition-all duration-300 shadow-xl ${
-                      isSelected
+                      isCenterNode
+                        ? 'bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-amber-400 ring-4 ring-amber-500/30 shadow-2xl shadow-amber-500/30'
+                        : isSelected
                         ? 'bg-slate-900 border-cyan-400 ring-4 ring-cyan-500/30 shadow-cyan-500/30'
                         : isHovered
                         ? 'bg-slate-900 border-white/40 ring-2 ring-white/20'
@@ -1105,6 +1439,14 @@ export default function RelationshipIntelligenceGraph({
                         : 'bg-slate-950/90 border-white/10'
                     }`}
                   >
+                    {/* Focal Center Node Badge Pill */}
+                    {isCenterNode && (
+                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-cyan-500 text-navy-950 text-[8px] font-mono font-black uppercase tracking-wider shadow-lg border border-amber-200 flex items-center space-x-1 whitespace-nowrap z-30">
+                        <Target className="w-2.5 h-2.5 text-navy-950 shrink-0" />
+                        <span>🎯 FOCAL CENTER</span>
+                      </div>
+                    )}
+
                     {/* Node Icon Circle */}
                     <div
                       className={`w-9 h-9 rounded-xl bg-gradient-to-br ${cfg.color} flex items-center justify-center shadow-md shrink-0`}
@@ -1170,6 +1512,22 @@ export default function RelationshipIntelligenceGraph({
       {showBusinessPanel && (
         <div className="w-full lg:w-80 bg-slate-900/95 rounded-xl border border-white/10 p-4 flex flex-col space-y-4 overflow-y-auto max-h-[620px] custom-scrollbar shrink-0">
           
+          {/* PERSISTENT SIDE PANEL HEADER */}
+          <div className="flex items-center justify-between pb-2 border-b border-white/10 text-xs font-mono">
+            <span className="font-bold text-cyan-300 flex items-center space-x-1.5 uppercase text-[11px]">
+              <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Insights & Details</span>
+            </span>
+            <button
+              onClick={() => setShowBusinessPanel(false)}
+              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 text-[10px] font-mono flex items-center space-x-1 transition-all cursor-pointer active:scale-95"
+              title="Expand Graph Canvas (Hide Side Panel)"
+            >
+              <Maximize2 className="w-3 h-3 text-cyan-400" />
+              <span>Expand Canvas ↗</span>
+            </button>
+          </div>
+          
           {/* SECTION 1: SELECTED NODE PROFILE (IF NODE IS CLICKED) */}
           {selectedNode ? (
             <div className="p-4 rounded-xl bg-slate-950 border border-cyan-500/40 space-y-3 relative">
@@ -1231,24 +1589,74 @@ export default function RelationshipIntelligenceGraph({
               {/* Quick Actions */}
               <div className="pt-2 border-t border-white/10 flex flex-col gap-2">
                 {selectedNode.type === 'executive' && (
-                  <button
-                    onClick={() => {
-                      const execId = selectedNode.meta?.execId || focusExecutiveId || executives[0]?.id;
-                      if (execId && onOpenExecutiveProfile) onOpenExecutiveProfile(execId);
-                    }}
-                    className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold text-xs flex items-center justify-center space-x-1.5"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Open 360° Executive Profile</span>
-                  </button>
+                  <>
+                    {!selectedNode.meta?.isCenter && selectedNode.meta?.execId && (
+                      <button
+                        onClick={() => {
+                          if (selectedNode.meta?.execId) {
+                            setCurrentExecId(selectedNode.meta.execId);
+                            showActionToast('Graph Recentered', `Centered interactive network around ${selectedNode.label}.`);
+                          }
+                        }}
+                        className="w-full py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 active:scale-95 text-purple-200 border border-purple-500/40 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-sm"
+                      >
+                        <Compass className="w-3.5 h-3.5 text-purple-300" />
+                        <span>Set as Graph Center</span>
+                      </button>
+                    )}
+
+                    <button
+                      onClick={() => {
+                        const execId = selectedNode.meta?.execId || focusExecutiveId || executives[0]?.id;
+                        const execObj = executives.find(e => e.id === execId);
+                        showActionToast('Executive 360° Profile Opened', `Opening 360° workspace for ${execObj?.fullName || selectedNode.label}.`);
+                        if (execId && onOpenExecutiveProfile) {
+                          onOpenExecutiveProfile(execId);
+                        }
+                      }}
+                      className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-navy-950 font-bold text-xs flex items-center justify-center space-x-1.5 shadow-md shadow-cyan-500/20 cursor-pointer transition-all"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open 360° Executive Profile</span>
+                    </button>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => {
+                          const execObj = executives.find(e => e.id === selectedNode.meta?.execId) || executives[0];
+                          showActionToast('Email Composer Initialized', `Drafting executive email to ${execObj?.fullName || selectedNode.label}.`);
+                          if (execObj && onComposeEmail) onComposeEmail(execObj);
+                        }}
+                        className="py-1.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-200 border border-white/10 font-medium text-xs flex items-center justify-center space-x-1 cursor-pointer transition-all"
+                      >
+                        <Mail className="w-3 h-3 text-cyan-400" />
+                        <span>Email</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          const execObj = executives.find(e => e.id === selectedNode.meta?.execId) || executives[0];
+                          showActionToast('Meeting Scheduler Initialized', `Opening meeting scheduler for ${execObj?.fullName || selectedNode.label}.`);
+                          if (execObj && onScheduleMeeting) onScheduleMeeting(execObj);
+                        }}
+                        className="py-1.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-200 border border-white/10 font-medium text-xs flex items-center justify-center space-x-1 cursor-pointer transition-all"
+                      >
+                        <CalendarPlus className="w-3 h-3 text-amber-400" />
+                        <span>Meeting</span>
+                      </button>
+                    </div>
+                  </>
                 )}
 
-                {(selectedNode.type === 'company' || selectedNode.type === 'strategic_account') && (
+                {(selectedNode.type === 'company' || selectedNode.type === 'strategic_account' || selectedNode.type === 'parent_company' || selectedNode.type === 'subsidiary') && (
                   <button
                     onClick={() => {
-                      if (onOpenCompanyProfile) onOpenCompanyProfile(selectedNode.label);
+                      showActionToast('Company Intelligence Workspace', `Opened corporate intelligence profile for ${selectedNode.label}.`);
+                      if (onOpenCompanyProfile) {
+                        onOpenCompanyProfile(selectedNode.label);
+                      }
                     }}
-                    className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold text-xs flex items-center justify-center space-x-1.5"
+                    className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-navy-950 font-bold text-xs flex items-center justify-center space-x-1.5 shadow-md shadow-cyan-500/20 cursor-pointer transition-all"
                   >
                     <Building2 className="w-3.5 h-3.5" />
                     <span>View Company Intelligence</span>
@@ -1289,65 +1697,93 @@ export default function RelationshipIntelligenceGraph({
               </div>
 
               {/* TOP OPPORTUNITIES IN GRAPH */}
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono text-purple-400 uppercase font-bold block flex items-center space-x-1">
-                  <Briefcase className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Top Opportunities Connected</span>
-                </span>
+              {(() => {
+                const activeCompanyExecs = executives.filter(e =>
+                  (focusCompanyId && e.companyId === focusCompanyId) ||
+                  (e.company && e.company.toLowerCase() === (focusCompanyName || 'BDO Unibank').toLowerCase())
+                );
+                const activeDisplayExecs = activeCompanyExecs.length > 0 ? activeCompanyExecs : executives;
+                const activeCompanyOpps = activeDisplayExecs.flatMap(e => e.opportunities || []);
 
-                <div className="space-y-2">
-                  <div className="p-2.5 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-white">$450,000 ERP Cloud Migration</span>
-                      <span className="text-[9px] font-mono text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded font-bold">92% Win Prob</span>
+                const opp1Item: any = activeCompanyOpps[0] || { title: 'Enterprise Cloud ERP Migration', formattedValue: '₱25,000,000', amount: 450000 };
+                const opp2Item: any = activeCompanyOpps[1] || { title: 'GenAI C-Suite Executive Assistant', formattedValue: '₱18,000,000', amount: 310000 };
+                const gapExec = activeDisplayExecs[activeDisplayExecs.length > 1 ? 1 : 0];
+
+                const val1 = opp1Item.formattedValue || (opp1Item.amount ? `₱${opp1Item.amount.toLocaleString()}` : opp1Item.value ? `₱${opp1Item.value.toLocaleString()}` : '₱25,000,000');
+                const val2 = opp2Item.formattedValue || (opp2Item.amount ? `₱${opp2Item.amount.toLocaleString()}` : opp2Item.value ? `₱${opp2Item.value.toLocaleString()}` : '₱18,000,000');
+
+                return (
+                  <>
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-mono text-purple-400 uppercase font-bold block flex items-center space-x-1">
+                        <Briefcase className="w-3.5 h-3.5 text-purple-400" />
+                        <span>Top Connected Opportunities</span>
+                      </span>
+
+                      <div className="space-y-2">
+                        <div className="p-2.5 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-white truncate max-w-[160px]">{opp1Item.title}</span>
+                            <span className="text-[9px] font-mono text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded font-bold">{val1}</span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-mono block">
+                            Sponsor: {activeDisplayExecs[0]?.fullName || 'Executive Sponsor'} ({activeDisplayExecs[0]?.position || 'C-Suite'})
+                          </span>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-slate-950 border border-amber-500/30 space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-white truncate max-w-[160px]">{opp2Item.title}</span>
+                            <span className="text-[9px] font-mono text-amber-300 bg-amber-500/20 px-1.5 py-0.5 rounded font-bold">{val2}</span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-mono block">
+                            Sponsor: {activeDisplayExecs[1]?.fullName || activeDisplayExecs[0]?.fullName || 'Executive Sponsor'}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono block">Sponsor: Alexander Wright (CTO)</span>
-                  </div>
 
-                  <div className="p-2.5 rounded-xl bg-slate-950 border border-amber-500/30 space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-white">$310,000 GenAI Assistant</span>
-                      <span className="text-[9px] font-mono text-amber-300 bg-amber-500/20 px-1.5 py-0.5 rounded font-bold">85% Win Prob</span>
+                    {/* MISSING EXECUTIVE CONTACTS */}
+                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1.5">
+                      <div className="flex items-center space-x-1.5 text-amber-300 text-xs font-bold font-mono">
+                        <AlertTriangle className="w-4 h-4 text-amber-400" />
+                        <span>Relationship Gap Alert</span>
+                      </div>
+                      <p className="text-[10px] text-slate-300 leading-normal">
+                        <strong>{gapExec?.fullName} ({gapExec?.position})</strong> has key decision-making influence but lower recorded engagements in past 30 days.
+                      </p>
+                      <button
+                        onClick={() => {
+                          if (gapExec && onScheduleMeeting) {
+                            onScheduleMeeting(gapExec);
+                            showActionToast('Meeting Scheduler Initialized', `Opened priority outreach scheduler for ${gapExec.fullName} (${gapExec.position}).`);
+                          } else {
+                            showActionToast('Executive Outreach Triggered', `Generated briefing dossier and notified account team.`);
+                          }
+                        }}
+                        className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-navy-950 font-bold text-[11px] flex items-center justify-center space-x-1 mt-1 transition-all shadow-md shadow-amber-500/20 cursor-pointer"
+                      >
+                        <CalendarPlus className="w-3.5 h-3.5" />
+                        <span>Schedule Priority Briefing</span>
+                      </button>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono block">Sponsor: David Lee (CIO)</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* MISSING EXECUTIVE CONTACTS */}
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1.5">
-                <div className="flex items-center space-x-1.5 text-amber-300 text-xs font-bold font-mono">
-                  <AlertTriangle className="w-4 h-4 text-amber-400" />
-                  <span>Relationship Gap Alert</span>
-                </div>
-                <p className="text-[10px] text-slate-300 leading-normal">
-                  <strong>Chief Operating Officer Maria Santos</strong> has zero recorded engagements in 60+ days despite budget sign-off authority.
-                </p>
-                <button
-                  onClick={() => {
-                    const exec = executives.find(e => e.position?.includes('COO') || e.fullName.includes('Maria'));
-                    if (exec && onScheduleMeeting) onScheduleMeeting(exec);
-                  }}
-                  className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-navy-950 font-bold text-[11px] flex items-center justify-center space-x-1 mt-1"
-                >
-                  <CalendarPlus className="w-3.5 h-3.5" />
-                  <span>Schedule COO Introduction</span>
-                </button>
-              </div>
+                  </>
+                );
+              })()}
 
               {/* EXPLAINABLE AI RECOMMENDATIONS */}
               <div className="space-y-2">
-                <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold block flex items-center space-x-1">
+                <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold flex items-center space-x-1">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Explainable AI Next Best Actions</span>
                 </span>
 
                 <div className="space-y-2">
                   {aiInsights.map(insight => (
-                    <div key={insight.id} className="p-3 rounded-xl bg-slate-950 border border-purple-500/30 space-y-1.5 text-xs">
+                    <div key={insight.id} className="p-3 rounded-xl bg-slate-950 border border-purple-500/30 space-y-2 text-xs hover:border-purple-500/60 transition-all">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-purple-300 text-[11px]">{insight.title}</span>
-                        <span className="text-[9px] font-mono text-emerald-400 bg-emerald-500/20 px-1.5 py-0.5 rounded font-bold">
+                        <span className="text-[9px] font-mono text-emerald-400 bg-emerald-500/20 px-1.5 py-0.5 rounded font-bold shrink-0">
                           {insight.confidenceScore}% AI Confidence
                         </span>
                       </div>
@@ -1355,18 +1791,22 @@ export default function RelationshipIntelligenceGraph({
                       <div className="text-[10px] text-slate-300 space-y-1">
                         <div className="p-2 rounded bg-slate-900 border border-white/5 space-y-0.5">
                           <span className="text-[9px] font-mono text-cyan-400 uppercase font-bold block">Why Generated:</span>
-                          <p className="text-slate-200">{insight.explanationWhy}</p>
+                          <p className="text-slate-200 leading-normal">{insight.explanationWhy}</p>
                         </div>
                         <div className="text-[9px] text-slate-400 font-mono">
                           Trigger: {insight.evidenceTrigger}
                         </div>
                       </div>
 
-                      <div className="pt-1 flex items-center justify-between text-[10px]">
-                        <span className="text-emerald-400 font-bold">{insight.impactValue}</span>
-                        <span className="text-cyan-300 underline font-mono cursor-pointer hover:text-white">
-                          Execute Action →
-                        </span>
+                      <div className="pt-1 flex items-center justify-between text-[10px] border-t border-white/5">
+                        <span className="text-emerald-400 font-bold font-mono">{insight.impactValue}</span>
+                        <button
+                          onClick={() => handleExecuteAIAction(insight)}
+                          className="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-300 border border-cyan-500/40 font-mono font-bold text-[10px] flex items-center space-x-1 transition-all shadow-sm shadow-cyan-500/20 active:scale-95 cursor-pointer"
+                        >
+                          <Zap className="w-3 h-3 text-cyan-400" />
+                          <span>Execute Action →</span>
+                        </button>
                       </div>
                     </div>
                   ))}

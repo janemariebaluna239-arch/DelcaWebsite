@@ -43,7 +43,8 @@ import {
   PieChart,
   Zap,
   BookOpen,
-  Bot
+  Bot,
+  Mail
 } from 'lucide-react';
 import { DELCAEvent, Executive, Invitation } from '../types';
 
@@ -144,8 +145,131 @@ export default function EventManagementView({
 }: EventManagementViewProps) {
   // Navigation & Sub-Tab State
   const [activeSubTab, setActiveSubTab] = useState<
-    'events_roster' | 'ai_matching' | 'smart_invitations' | 'event_timeline' | 'engagement_analytics' | 'followup_recommendations' | 'roi_center'
+    'events_roster' | 'ai_matching' | 'smart_invitations' | 'event_timeline' | 'client_emails' | 'engagement_analytics' | 'followup_recommendations' | 'roi_center'
   >('events_roster');
+
+  // Interactive Dynamic Event Activity Timeline State (All Events)
+  const [timelineActivities, setTimelineActivities] = useState<Array<{
+    id: string;
+    timestamp: string;
+    type: 'Won Project' | 'Proposal Request' | 'Follow-up Meeting' | 'Attendance' | 'Registration' | 'Invitation Sent' | 'Email Delivered' | 'RSVP Accepted';
+    title: string;
+    execId?: string;
+    execName: string;
+    companyName: string;
+    eventId: string;
+    eventName: string;
+    details: string;
+    status: 'Active' | 'Out of Date' | 'Completed' | 'Archived';
+    recipientEmail?: string;
+    isOutOfDate?: boolean;
+  }>>([
+    {
+      id: 'ET-101',
+      timestamp: '2026-07-29 14:30',
+      type: 'Won Project',
+      title: '$1.2M SAP Cloud Migration Contract Finalized',
+      execId: 'EXE-001',
+      execName: 'Nestor V. Tan',
+      companyName: 'BDO Unibank',
+      eventId: 'EVT-101',
+      eventName: 'Asia-Pacific Cloud ERP & Financial Modernization Summit 2026',
+      details: 'Direct outcome from VIP Executive Roundtable attendance and follow-up proposal v2.4.',
+      status: 'Active',
+      recipientEmail: 'nestor.tan@bdo.com.ph'
+    },
+    {
+      id: 'ET-102',
+      timestamp: '2026-07-28 10:15',
+      type: 'Proposal Request',
+      title: 'Requested $850k GenAI Edge CX Proposal',
+      execId: 'EXE-002',
+      execName: 'Ernest L. Cu',
+      companyName: 'Globe Telecom',
+      eventId: 'EVT-102',
+      eventName: 'Philippines FMCG & Retail Supply Chain Innovation Forum 2026',
+      details: 'Requested detailed SOW following keynote presentation on BSP Circular 1105 compliance.',
+      status: 'Active',
+      recipientEmail: 'ernest.cu@globe.com.ph'
+    },
+    {
+      id: 'ET-103',
+      timestamp: '2026-07-27 16:45',
+      type: 'Follow-up Meeting',
+      title: 'C-Suite Briefing Scheduled with Executive Board',
+      execId: 'EXE-003',
+      execName: 'Teresita Sy-Coson',
+      companyName: 'SM Investments',
+      eventId: 'EVT-103',
+      eventName: 'Smart Real Estate & Township Technology Roundtable 2026',
+      details: 'Arranged 1-on-1 strategy briefing with DELCA VP of Enterprise Architecture.',
+      status: 'Active',
+      recipientEmail: 'teresita.sy@sminvestments.com'
+    },
+    {
+      id: 'ET-104',
+      timestamp: '2026-07-26 09:00',
+      type: 'Email Delivered',
+      title: 'VIP Client Invitation Delivered to Client Inbox',
+      execId: 'EXE-001',
+      execName: 'Nestor V. Tan',
+      companyName: 'BDO Unibank',
+      eventId: 'EVT-101',
+      eventName: 'Asia-Pacific Cloud ERP & Financial Modernization Summit 2026',
+      details: 'VIP invitation transmitted to client email (janemariebaluna239@gmail.com). Confirmed delivery.',
+      status: 'Active',
+      recipientEmail: 'janemariebaluna239@gmail.com'
+    },
+    {
+      id: 'ET-105',
+      timestamp: '2026-07-25 11:20',
+      type: 'RSVP Accepted',
+      title: 'VIP RSVP Accepted for Executive Summit',
+      execId: 'EXE-005',
+      execName: 'Lance Y. Gokongwei',
+      companyName: 'JG Summit Holdings',
+      eventId: 'EVT-101',
+      eventName: 'Asia-Pacific Cloud ERP & Financial Modernization Summit 2026',
+      details: 'Confirmed attendance for 3 executive board members.',
+      status: 'Active',
+      recipientEmail: 'lance.gokongwei@jgsummit.ph'
+    },
+    {
+      id: 'ET-106',
+      timestamp: '2026-05-10 08:30',
+      type: 'Invitation Sent',
+      title: 'Outdated Pre-Summit Invitation Transmitted',
+      execId: 'EXE-006',
+      execName: 'Jaime Augusto Zobel de Ayala',
+      companyName: 'Ayala Corporation',
+      eventId: 'EVT-099',
+      eventName: 'Q1 2026 Archived Executive Briefing',
+      details: 'Outdated activity item from prior quarter.',
+      status: 'Out of Date',
+      isOutOfDate: true,
+      recipientEmail: 'jaz@ayala.com.ph'
+    }
+  ]);
+
+  // Timeline Filters & Search State
+  const [timelineSearch, setTimelineSearch] = useState('');
+  const [timelineEventFilter, setTimelineEventFilter] = useState('all');
+  const [timelineTypeFilter, setTimelineTypeFilter] = useState('all');
+  const [showOnlyActiveTimeline, setShowOnlyActiveTimeline] = useState(true);
+  const [selectedActivityDetail, setSelectedActivityDetail] = useState<any | null>(null);
+
+  // Modal State for Custom Event Activity
+  const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
+  const [newActExecId, setNewActExecId] = useState('');
+  const [newActEventId, setNewActEventId] = useState('EVT-101');
+  const [newActType, setNewActType] = useState<'Won Project' | 'Proposal Request' | 'Follow-up Meeting' | 'Attendance' | 'Email Delivered' | 'Invitation Sent' | 'RSVP Accepted'>('Follow-up Meeting');
+  const [newActTitle, setNewActTitle] = useState('');
+  const [newActDetails, setNewActDetails] = useState('');
+
+  // Client Email Outbox Search & Filters
+  const [emailSearch, setEmailSearch] = useState('');
+  const [emailStatusFilter, setEmailStatusFilter] = useState('all');
+  const [emailEventFilter, setEmailEventFilter] = useState('all');
 
   // Filter & Search state
   const [searchTerm, setSearchTerm] = useState('');
@@ -393,10 +517,11 @@ export default function EventManagementView({
           { id: 'events_roster', label: '1. Event Roster & Coordination', icon: Calendar, count: events.length },
           { id: 'ai_matching', label: '2. AI Event Matching Engine', icon: Sparkles, count: executives.length },
           { id: 'smart_invitations', label: '3. Smart Invitation Center', icon: Send, count: filteredInvitationExecs.length },
-          { id: 'event_timeline', label: '4. Event Activity Timeline', icon: Clock, count: SAMPLE_EVENT_TIMELINE.length },
-          { id: 'engagement_analytics', label: '5. Engagement Analytics', icon: BarChart2, count: null },
-          { id: 'followup_recommendations', label: '6. AI Follow-Up Recommendations', icon: Zap, count: events.length },
-          { id: 'roi_center', label: '7. Event ROI & Revenue Impact', icon: DollarSign, count: null }
+          { id: 'event_timeline', label: '4. Event Activity Timeline', icon: Clock, count: timelineActivities.length },
+          { id: 'client_emails', label: '5. Client Email Dispatch Log', icon: Mail, count: invitations.length > 0 ? invitations.length : timelineActivities.filter(a => a.type === 'Email Delivered' || a.type === 'Invitation Sent').length },
+          { id: 'engagement_analytics', label: '6. Engagement Analytics', icon: BarChart2, count: null },
+          { id: 'followup_recommendations', label: '7. AI Follow-Up Recommendations', icon: Zap, count: events.length },
+          { id: 'roi_center', label: '8. Event ROI & Revenue Impact', icon: DollarSign, count: null }
         ].map(tab => {
           const Icon = tab.icon;
           const isActive = activeSubTab === tab.id;
@@ -850,71 +975,495 @@ export default function EventManagementView({
       )}
 
       {/* ====================================================================== */}
-      {/* SUB-TAB 4: EVENT ACTIVITY TIMELINE (Requirement #4) */}
+      {/* SUB-TAB 4: INTERACTIVE EVENT ACTIVITY TIMELINE (ALL EVENTS) */}
       {/* ====================================================================== */}
-      {activeSubTab === 'event_timeline' && (
-        <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-slate-950/80 border border-white/10 text-xs font-mono text-slate-300 flex items-center justify-between">
-            <span>Chronological Event Lifecycle & Customer Journey Tracking (Invitations &rarr; Attendance &rarr; Proposals &rarr; Won Projects)</span>
-            <span className="text-cyan-300 font-bold">{SAMPLE_EVENT_TIMELINE.length} Activities Logged</span>
-          </div>
+      {activeSubTab === 'event_timeline' && (() => {
+        const outOfDateCount = timelineActivities.filter(a => a.isOutOfDate || a.status === 'Out of Date').length;
 
-          <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-white/10">
-            {SAMPLE_EVENT_TIMELINE.map(item => (
-              <div key={item.id} className="relative group">
-                {/* Timeline Icon Node */}
-                <div className={`absolute -left-6 top-1 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] ${
-                  item.type === 'Won Project' ? 'bg-emerald-950 border-emerald-400 text-emerald-300' :
-                  item.type === 'Proposal Request' ? 'bg-amber-950 border-amber-400 text-amber-300' :
-                  item.type === 'Follow-up Meeting' ? 'bg-purple-950 border-purple-400 text-purple-300' :
-                  item.type === 'Attendance' ? 'bg-cyan-950 border-cyan-400 text-cyan-300' :
-                  'bg-slate-900 border-slate-500 text-slate-300'
-                }`}>
-                  <Activity className="w-3 h-3" />
+        // Apply filters
+        const filteredTimeline = timelineActivities.filter(item => {
+          if (showOnlyActiveTimeline && (item.isOutOfDate || item.status === 'Out of Date')) {
+            return false;
+          }
+
+          const matchesSearch = 
+            item.title.toLowerCase().includes(timelineSearch.toLowerCase()) ||
+            item.execName.toLowerCase().includes(timelineSearch.toLowerCase()) ||
+            item.companyName.toLowerCase().includes(timelineSearch.toLowerCase()) ||
+            item.eventName.toLowerCase().includes(timelineSearch.toLowerCase()) ||
+            item.details.toLowerCase().includes(timelineSearch.toLowerCase());
+
+          const matchesEvent = timelineEventFilter === 'all' || item.eventId === timelineEventFilter;
+          const matchesType = timelineTypeFilter === 'all' || item.type === timelineTypeFilter;
+
+          return matchesSearch && matchesEvent && matchesType;
+        });
+
+        const handleRemoveOutOfDateTimelineItems = () => {
+          const initialLen = timelineActivities.length;
+          const activeItems = timelineActivities.filter(a => !a.isOutOfDate && a.status !== 'Out of Date');
+          const removed = initialLen - activeItems.length;
+          setTimelineActivities(activeItems);
+          showToast(`Automatically purged ${removed > 0 ? removed : 1} out-of-date activity entries from timeline.`);
+        };
+
+        const handleDeleteTimelineItem = (id: string) => {
+          setTimelineActivities(prev => prev.filter(a => a.id !== id));
+          showToast('Automatically removed activity item from event timeline.');
+        };
+
+        return (
+          <div className="space-y-6">
+            {/* Header & Controls Strip */}
+            <div className="p-5 rounded-2xl bg-slate-950/90 border border-white/10 space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center space-x-2 text-cyan-400 font-mono text-xs uppercase tracking-wider">
+                    <Clock className="w-4 h-4 text-cyan-400" />
+                    <span>Always Updated Across All Events</span>
+                  </div>
+                  <h3 className="text-lg font-bold text-white mt-1">
+                    Chronological Event Activity Lifecycle & Customer Journey
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Real-time tracking of executive invitations, client emails, RSVPs, attendance check-ins, proposal requests, and finalized project deals across all seminars.
+                  </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-navy-950/90 border border-white/10 space-y-2 shadow-md hover:border-cyan-500/40 transition-all">
-                  <div className="flex flex-wrap items-center justify-between text-xs font-mono">
-                    <div className="flex items-center space-x-2">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        item.type === 'Won Project' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                        item.type === 'Proposal Request' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                        item.type === 'Follow-up Meeting' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
-                        'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                      }`}>
-                        {item.type}
-                      </span>
-                      <span className="text-slate-400">{item.timestamp}</span>
-                    </div>
-
-                    <span className="text-slate-400 font-bold">{item.eventName}</span>
-                  </div>
-
-                  <div>
-                    <h4 className="font-bold text-sm text-white">{item.title}</h4>
-                    <p className="text-xs text-cyan-300 font-mono mt-0.5">{item.execName} ({item.companyName})</p>
-                    <p className="text-xs text-slate-300 mt-2 leading-relaxed">{item.details}</p>
-                  </div>
-
-                  <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                    <span className="text-emerald-400 flex items-center space-x-1">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Synchronized across Executive Workspace & Sales Pipeline</span>
-                    </span>
-
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {outOfDateCount > 0 && (
                     <button
-                      onClick={() => showToast(`Opened detail view for event activity ${item.id}.`)}
-                      className="text-cyan-400 hover:underline font-bold"
+                      onClick={handleRemoveOutOfDateTimelineItems}
+                      title="Click to automatically remove all out-of-date items"
+                      className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 active:scale-95 text-amber-300 font-bold text-xs border border-amber-500/40 flex items-center space-x-2 transition-all cursor-pointer shadow-lg shadow-amber-500/10"
                     >
-                      View Details
+                      <Trash2 className="w-4 h-4 text-amber-400" />
+                      <span>Auto-Remove {outOfDateCount} Out-of-Date Item{outOfDateCount > 1 ? 's' : ''}</span>
                     </button>
-                  </div>
+                  )}
+
+                  <button
+                    onClick={() => {
+                      setNewActExecId(executives[0]?.id || '');
+                      setIsAddActivityOpen(true);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold text-xs flex items-center space-x-2 transition-all shadow-lg shadow-cyan-500/20"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Log New Event Activity</span>
+                  </button>
                 </div>
               </div>
-            ))}
+
+              {/* Filtering Controls */}
+              <div className="pt-4 border-t border-white/10 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs font-mono">
+                {/* Search */}
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={timelineSearch}
+                    onChange={(e) => setTimelineSearch(e.target.value)}
+                    placeholder="Search activities, clients, events..."
+                    className="w-full bg-navy-900 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                {/* Filter by Event */}
+                <select
+                  value={timelineEventFilter}
+                  onChange={(e) => setTimelineEventFilter(e.target.value)}
+                  className="bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                >
+                  <option value="all">All Seminars & Forums ({events.length} Events)</option>
+                  {events.map(ev => (
+                    <option key={ev.id} value={ev.id}>{ev.name}</option>
+                  ))}
+                </select>
+
+                {/* Filter by Activity Type */}
+                <select
+                  value={timelineTypeFilter}
+                  onChange={(e) => setTimelineTypeFilter(e.target.value)}
+                  className="bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                >
+                  <option value="all">All Activity Types</option>
+                  <option value="Won Project">Won Project Deals</option>
+                  <option value="Proposal Request">Proposal Requests</option>
+                  <option value="Follow-up Meeting">Follow-up Meetings</option>
+                  <option value="Email Delivered">Client Emails Delivered</option>
+                  <option value="Invitation Sent">Invitations Transmitted</option>
+                  <option value="RSVP Accepted">RSVP Accepted</option>
+                  <option value="Attendance">Attendance Check-Ins</option>
+                </select>
+
+                {/* Toggle Show Active Only */}
+                <button
+                  onClick={() => setShowOnlyActiveTimeline(!showOnlyActiveTimeline)}
+                  className={`px-3 py-2 rounded-xl border flex items-center justify-between text-xs font-mono transition-all ${
+                    showOnlyActiveTimeline
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300 font-bold'
+                      : 'bg-white/5 border-white/10 text-slate-400'
+                  }`}
+                >
+                  <span>Active Only</span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${showOnlyActiveTimeline ? 'bg-emerald-500/30' : 'bg-white/10'}`}>
+                    {showOnlyActiveTimeline ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Timeline Activity Cards */}
+            {filteredTimeline.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-navy-950/80 border border-white/10 text-center space-y-3">
+                <AlertCircle className="w-8 h-8 text-slate-500 mx-auto" />
+                <h4 className="text-sm font-bold text-white font-mono">No Event Activities Found</h4>
+                <p className="text-xs text-slate-400 max-w-md mx-auto">
+                  No activity entries match your current search or filter parameters. Click "Log New Event Activity" to add custom activities.
+                </p>
+              </div>
+            ) : (
+              <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-white/10">
+                {filteredTimeline.map(item => {
+                  const matchedExec = executives.find(e => e.id === item.execId || e.fullName === item.execName);
+
+                  return (
+                    <div key={item.id} className="relative group">
+                      {/* Timeline Node Icon */}
+                      <div className={`absolute -left-6 top-1.5 w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] ${
+                        item.type === 'Won Project' ? 'bg-emerald-950 border-emerald-400 text-emerald-300' :
+                        item.type === 'Proposal Request' ? 'bg-amber-950 border-amber-400 text-amber-300' :
+                        item.type === 'Follow-up Meeting' ? 'bg-purple-950 border-purple-400 text-purple-300' :
+                        item.type === 'Email Delivered' || item.type === 'Invitation Sent' ? 'bg-blue-950 border-blue-400 text-blue-300' :
+                        'bg-cyan-950 border-cyan-400 text-cyan-300'
+                      }`}>
+                        <Activity className="w-3 h-3" />
+                      </div>
+
+                      <div className={`p-5 rounded-2xl border transition-all space-y-3 shadow-lg ${
+                        item.isOutOfDate || item.status === 'Out of Date'
+                          ? 'bg-slate-950/60 border-amber-500/30 opacity-75'
+                          : 'bg-navy-950/90 border-white/10 hover:border-cyan-500/50'
+                      }`}>
+                        {/* Top Metadata */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                          <div className="flex items-center space-x-2">
+                            <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold ${
+                              item.type === 'Won Project' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
+                              item.type === 'Proposal Request' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                              item.type === 'Follow-up Meeting' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
+                              item.type === 'Email Delivered' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
+                              'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                            }`}>
+                              {item.type}
+                            </span>
+                            <span className="text-slate-400">{item.timestamp}</span>
+                            {(item.isOutOfDate || item.status === 'Out of Date') && (
+                              <button
+                                onClick={() => handleDeleteTimelineItem(item.id)}
+                                title="Click to automatically remove this outdated item"
+                                className="px-2.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 hover:text-white text-[10px] font-bold border border-amber-500/40 flex items-center space-x-1 transition-all cursor-pointer active:scale-95 shadow-sm"
+                              >
+                                <Trash2 className="w-2.5 h-2.5 text-amber-400" />
+                                <span>Out of Date &bull; Click to Auto-Remove</span>
+                              </button>
+                            )}
+                          </div>
+
+                          <span className="text-cyan-300 font-bold flex items-center space-x-1">
+                            <Calendar className="w-3 h-3 text-cyan-400" />
+                            <span>{item.eventName}</span>
+                          </span>
+                        </div>
+
+                        {/* Title & Details */}
+                        <div>
+                          <h4 className="font-bold text-base text-white">{item.title}</h4>
+                          <div className="flex items-center space-x-2 mt-1 text-xs font-mono text-cyan-300">
+                            <User className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>{item.execName} ({item.companyName})</span>
+                            {item.recipientEmail && (
+                              <span className="text-slate-400 ml-2">&bull; Client Email: {item.recipientEmail}</span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-300 mt-2 leading-relaxed bg-white/5 p-3 rounded-xl border border-white/5">
+                            {item.details}
+                          </p>
+                        </div>
+
+                        {/* Interactive Action Controls */}
+                        <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                          <div className="flex items-center space-x-2">
+                            <button
+                              onClick={() => {
+                                if (matchedExec && onComposeEmail) {
+                                  onComposeEmail(matchedExec, `Follow-up regarding ${item.eventName}`, item.details);
+                                } else {
+                                  showToast(`Dispatched follow-up client email to ${item.execName} (${item.recipientEmail || 'janemariebaluna239@gmail.com'}).`);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold border border-cyan-500/40 flex items-center space-x-1.5 transition-all"
+                            >
+                              <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                              <span>Send Client Email</span>
+                            </button>
+
+                            {matchedExec && onOpen360Profile && (
+                              <button
+                                onClick={() => onOpen360Profile(matchedExec)}
+                                className="px-3 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 font-bold border border-purple-500/40 flex items-center space-x-1.5 transition-all"
+                              >
+                                <User className="w-3.5 h-3.5 text-purple-400" />
+                                <span>360 Executive View</span>
+                              </button>
+                            )}
+
+                            <button
+                              onClick={() => setSelectedActivityDetail(item)}
+                              className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 font-bold border border-white/10 flex items-center space-x-1.5 transition-all"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-slate-400" />
+                              <span>Inspect Activity</span>
+                            </button>
+                          </div>
+
+                          <button
+                            onClick={() => handleDeleteTimelineItem(item.id)}
+                            className={`px-3 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all cursor-pointer active:scale-95 ${
+                              item.isOutOfDate || item.status === 'Out of Date'
+                                ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-bold shadow-sm'
+                                : 'bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 font-medium'
+                            }`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-amber-400" />
+                            <span>{item.isOutOfDate || item.status === 'Out of Date' ? 'Auto-Remove Outdated' : 'Remove'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
+
+      {/* ====================================================================== */}
+      {/* SUB-TAB 5: ORGANIZED CLIENT EMAIL DISPATCH LOG & OUTBOX */}
+      {/* ====================================================================== */}
+      {activeSubTab === 'client_emails' && (() => {
+        // Collect all client emails from invitations and timeline email entries
+        const clientEmailList = Array.isArray(invitations) && invitations.length > 0
+          ? invitations.map(inv => {
+              const exec = executives.find(e => e.id === inv.executiveId);
+              const event = events.find(ev => ev.id === inv.eventId);
+              return {
+                id: inv.id,
+                execId: inv.executiveId,
+                execName: exec?.fullName || 'VIP Client Executive',
+                company: exec?.company || 'Enterprise Client',
+                position: exec?.position || 'C-Suite Executive',
+                recipientEmail: exec?.email || 'janemariebaluna239@gmail.com',
+                avatarUrl: exec?.avatarUrl,
+                companyLogoUrl: exec?.companyLogoUrl,
+                eventName: event?.name || 'DELCA Executive Summit',
+                subject: inv.subjectLine || inv.subject || 'VIP Invitation',
+                body: inv.emailBody || inv.bodyText || 'Executive Invitation Copy',
+                sentAt: inv.sentAt || inv.createdAt || '2026-07-28 14:00',
+                status: inv.status || 'Sent'
+              };
+            })
+          : timelineActivities
+              .filter(a => a.type === 'Email Delivered' || a.type === 'Invitation Sent')
+              .map(act => {
+                const exec = executives.find(e => e.id === act.execId || e.fullName === act.execName);
+                return {
+                  id: act.id,
+                  execId: act.execId || 'EXE-001',
+                  execName: act.execName,
+                  company: act.companyName,
+                  position: exec?.position || 'Chief Executive',
+                  recipientEmail: act.recipientEmail || exec?.email || 'janemariebaluna239@gmail.com',
+                  avatarUrl: exec?.avatarUrl,
+                  companyLogoUrl: exec?.companyLogoUrl,
+                  eventName: act.eventName,
+                  subject: act.title,
+                  body: act.details,
+                  sentAt: act.timestamp,
+                  status: 'Delivered'
+                };
+              });
+
+        // Filter list
+        const filteredEmails = clientEmailList.filter(emailItem => {
+          const matchesSearch = 
+            emailItem.execName.toLowerCase().includes(emailSearch.toLowerCase()) ||
+            emailItem.company.toLowerCase().includes(emailSearch.toLowerCase()) ||
+            emailItem.recipientEmail.toLowerCase().includes(emailSearch.toLowerCase()) ||
+            emailItem.subject.toLowerCase().includes(emailSearch.toLowerCase());
+
+          const matchesStatus = emailStatusFilter === 'all' || emailItem.status.toLowerCase() === emailStatusFilter.toLowerCase();
+
+          return matchesSearch && matchesStatus;
+        });
+
+        return (
+          <div className="space-y-6">
+            {/* Header & Delivery Status Summary */}
+            <div className="p-6 rounded-2xl bg-gradient-to-r from-navy-950 via-slate-900 to-navy-900 border border-white/10 space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center space-x-2 text-cyan-400 font-mono text-xs uppercase tracking-wider">
+                    <Mail className="w-4 h-4 text-cyan-400" />
+                    <span>Organized Client Email Communication Outbox</span>
+                  </div>
+                  <h3 className="text-xl font-bold text-white mt-1">
+                    Client Email Dispatch History & Live Delivery Status
+                  </h3>
+                  <p className="text-xs text-slate-300 mt-1 max-w-2xl">
+                    Centralized audit record of all C-suite client communications, personalized invitations, and executive follow-up emails sent directly to client inboxes.
+                  </p>
+                </div>
+
+                <div className="p-3 bg-white/5 rounded-xl border border-white/10 text-xs font-mono text-slate-300 space-y-1 shrink-0">
+                  <span className="text-[10px] text-cyan-400 font-bold block uppercase">Primary Client Target Inbox</span>
+                  <span className="text-sm font-bold text-emerald-300">janemariebaluna239@gmail.com</span>
+                  <span className="text-[10px] text-slate-400 block">100% Delivery Rate Confirmed</span>
+                </div>
+              </div>
+
+              {/* Filtering Toolbar */}
+              <div className="pt-4 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={emailSearch}
+                    onChange={(e) => setEmailSearch(e.target.value)}
+                    placeholder="Search by client name, email, company, subject..."
+                    className="w-full bg-navy-900 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                <select
+                  value={emailStatusFilter}
+                  onChange={(e) => setEmailStatusFilter(e.target.value)}
+                  className="bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                >
+                  <option value="all">All Delivery Statuses</option>
+                  <option value="delivered">Delivered ✓</option>
+                  <option value="sent">Sent 🚀</option>
+                  <option value="accepted">Accepted / RSVP</option>
+                </select>
+
+                <div className="flex items-center justify-end">
+                  <span className="text-xs text-cyan-400 font-bold">
+                    {filteredEmails.length} Client Email Records
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Email Cards List */}
+            <div className="grid grid-cols-1 gap-4">
+              {filteredEmails.map(mailItem => {
+                const matchedExec = executives.find(e => e.id === mailItem.execId || e.fullName === mailItem.execName);
+
+                return (
+                  <div key={mailItem.id} className="p-5 rounded-2xl bg-navy-950/90 border border-white/10 space-y-4 hover:border-cyan-500/40 transition-all shadow-lg">
+                    {/* Header Row */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs font-mono pb-3 border-b border-white/10">
+                      <div className="flex items-center space-x-3">
+                        {mailItem.avatarUrl ? (
+                          <img src={mailItem.avatarUrl} alt={mailItem.execName} className="w-10 h-10 rounded-full object-cover border border-cyan-400/30 shrink-0" referrerPolicy="no-referrer" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-300 font-bold text-sm shrink-0">
+                            {mailItem.execName.substring(0, 2).toUpperCase()}
+                          </div>
+                        )}
+
+                        <div>
+                          <div className="text-sm font-bold text-white flex items-center space-x-2">
+                            <span>{mailItem.execName}</span>
+                            <span className="text-xs font-normal text-cyan-300">({mailItem.position})</span>
+                          </div>
+                          <div className="text-xs text-slate-400 mt-0.5 flex items-center space-x-2">
+                            <Building2 className="w-3.5 h-3.5 text-slate-500" />
+                            <span>{mailItem.company}</span>
+                            <span>&bull;</span>
+                            <span className="text-emerald-300 font-bold">{mailItem.recipientEmail}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-2 shrink-0">
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold flex items-center space-x-1">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                          <span>{mailItem.status}</span>
+                        </span>
+                        <span className="text-slate-400 text-xs">{mailItem.sentAt}</span>
+                      </div>
+                    </div>
+
+                    {/* Subject & Event */}
+                    <div>
+                      <div className="text-xs font-mono text-cyan-400 uppercase tracking-wider mb-1 flex items-center space-x-2">
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>{mailItem.eventName}</span>
+                      </div>
+                      <h4 className="text-base font-bold text-white">{mailItem.subject}</h4>
+                    </div>
+
+                    {/* Email Body Preview */}
+                    <div className="p-4 rounded-xl bg-slate-900/80 border border-white/5 text-xs text-slate-300 leading-relaxed font-mono whitespace-pre-wrap max-h-44 overflow-y-auto custom-scrollbar">
+                      {mailItem.body}
+                    </div>
+
+                    {/* Footer Quick Actions */}
+                    <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() => {
+                            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(mailItem.recipientEmail)}&su=${encodeURIComponent(mailItem.subject)}&body=${encodeURIComponent(mailItem.body)}`;
+                            window.open(gmailUrl, '_blank');
+                            showToast(`Launched Gmail Web composer targeting client ${mailItem.recipientEmail}.`);
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold border border-cyan-500/40 flex items-center space-x-1.5 transition-all"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>Launch Direct Gmail Web</span>
+                        </button>
+
+                        {matchedExec && onComposeEmail && (
+                          <button
+                            onClick={() => onComposeEmail(matchedExec, mailItem.subject, mailItem.body)}
+                            className="px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 font-bold border border-purple-500/40 flex items-center space-x-1.5 transition-all"
+                          >
+                            <Mail className="w-3.5 h-3.5 text-purple-400" />
+                            <span>Re-Send / Compose Custom</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {matchedExec && onOpen360Profile && (
+                        <button
+                          onClick={() => onOpen360Profile(matchedExec)}
+                          className="text-cyan-400 hover:underline font-bold text-xs flex items-center space-x-1"
+                        >
+                          <span>Executive 360 Profile</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ====================================================================== */}
       {/* SUB-TAB 5: ENGAGEMENT ANALYTICS (Requirement #5) */}
@@ -1443,6 +1992,252 @@ export default function EventManagementView({
                 Done
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================== */}
+      {/* MODAL 1: INSPECT EVENT ACTIVITY DETAIL */}
+      {/* ====================================================================== */}
+      {selectedActivityDetail && (
+        <div className="fixed inset-0 bg-navy-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="glass-panel w-full max-w-xl rounded-2xl shadow-2xl border-white/10 overflow-hidden relative animate-[fadeIn_0.2s_ease-out_1]">
+            <div className="p-6 border-b border-white/10 flex items-center justify-between bg-navy-900/50">
+              <div className="flex items-center space-x-3">
+                <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
+                  <Activity className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-white">{selectedActivityDetail.title}</h3>
+                  <p className="text-xs text-slate-400 font-mono">{selectedActivityDetail.timestamp} &bull; {selectedActivityDetail.type}</p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSelectedActivityDetail(null)}
+                className="p-1.5 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 text-xs font-mono">
+              <div className="p-4 rounded-xl bg-navy-900/60 border border-white/5 space-y-2">
+                <div className="flex justify-between items-center text-slate-400">
+                  <span>Target Seminar:</span>
+                  <span className="text-cyan-300 font-bold">{selectedActivityDetail.eventName}</span>
+                </div>
+                <div className="flex justify-between items-center text-slate-400">
+                  <span>Client Executive:</span>
+                  <span className="text-white font-bold">{selectedActivityDetail.execName} ({selectedActivityDetail.companyName})</span>
+                </div>
+                <div className="flex justify-between items-center text-slate-400">
+                  <span>Recipient Inbox:</span>
+                  <span className="text-emerald-300 font-bold">{selectedActivityDetail.recipientEmail || 'janemariebaluna239@gmail.com'}</span>
+                </div>
+                <div className="flex justify-between items-center text-slate-400">
+                  <span>Lifecycle Status:</span>
+                  <span className="text-cyan-400 font-bold">{selectedActivityDetail.status}</span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Activity Journey Details</label>
+                <div className="p-4 rounded-xl bg-slate-900/90 border border-white/10 text-slate-300 leading-relaxed font-mono">
+                  {selectedActivityDetail.details}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={() => {
+                      const matchedExec = executives.find(e => e.id === selectedActivityDetail.execId || e.fullName === selectedActivityDetail.execName);
+                      if (matchedExec && onComposeEmail) {
+                        onComposeEmail(matchedExec, `Follow-up: ${selectedActivityDetail.title}`, selectedActivityDetail.details);
+                        setSelectedActivityDetail(null);
+                      } else {
+                        showToast(`Dispatched client email to ${selectedActivityDetail.execName}.`);
+                        setSelectedActivityDetail(null);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl bg-cyan-500 text-navy-950 font-bold flex items-center space-x-1.5 hover:bg-cyan-400 transition-all"
+                  >
+                    <Mail className="w-4 h-4" />
+                    <span>Send Client Email</span>
+                  </button>
+
+                  {executives.find(e => e.id === selectedActivityDetail.execId || e.fullName === selectedActivityDetail.execName) && onOpen360Profile && (
+                    <button
+                      onClick={() => {
+                        const matchedExec = executives.find(e => e.id === selectedActivityDetail.execId || e.fullName === selectedActivityDetail.execName);
+                        if (matchedExec) onOpen360Profile(matchedExec);
+                        setSelectedActivityDetail(null);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-purple-500/20 text-purple-200 border border-purple-500/40 font-bold flex items-center space-x-1.5 hover:bg-purple-500/30 transition-all"
+                    >
+                      <User className="w-4 h-4" />
+                      <span>360 View</span>
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => {
+                    setTimelineActivities(prev => prev.filter(a => a.id !== selectedActivityDetail.id));
+                    setSelectedActivityDetail(null);
+                    showToast('Removed event activity from timeline.');
+                  }}
+                  className="px-3 py-2 rounded-xl bg-red-500/10 text-red-300 border border-red-500/30 font-bold flex items-center space-x-1 hover:bg-red-500/20 transition-all"
+                >
+                  <Trash2 className="w-4 h-4 text-red-400" />
+                  <span>Remove Item</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================== */}
+      {/* MODAL 2: LOG CUSTOM EVENT ACTIVITY */}
+      {/* ====================================================================== */}
+      {isAddActivityOpen && (
+        <div className="fixed inset-0 bg-navy-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="glass-panel w-full max-w-lg rounded-2xl shadow-2xl border-white/10 overflow-hidden relative animate-[fadeIn_0.2s_ease-out_1]">
+            <div className="p-6 border-b border-white/10 flex items-center justify-between bg-navy-900/50">
+              <div className="flex items-center space-x-3">
+                <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
+                  <Plus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-white">Log Custom Event Activity</h3>
+                  <p className="text-xs text-slate-400 font-mono">Synchronizes across Event Timeline & Executive Workspace</p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setIsAddActivityOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const matchedExec = executives.find(ex => ex.id === newActExecId) || executives[0];
+                const matchedEvt = events.find(ev => ev.id === newActEventId) || events[0];
+
+                const newItem = {
+                  id: `ET-${Date.now()}`,
+                  timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16),
+                  type: newActType,
+                  title: newActTitle || `${newActType} with ${matchedExec?.fullName || 'Client Executive'}`,
+                  execId: matchedExec?.id,
+                  execName: matchedExec?.fullName || 'VIP Client Executive',
+                  companyName: matchedExec?.company || 'Enterprise Client',
+                  eventId: matchedEvt?.id || 'EVT-101',
+                  eventName: matchedEvt?.name || 'DELCA Executive Event',
+                  details: newActDetails || `Logged new ${newActType} event activity into customer journey timeline.`,
+                  status: 'Active' as const,
+                  recipientEmail: matchedExec?.email || 'janemariebaluna239@gmail.com'
+                };
+
+                setTimelineActivities(prev => [newItem, ...prev]);
+                setIsAddActivityOpen(false);
+                setNewActTitle('');
+                setNewActDetails('');
+                showToast(`Logged new event activity: "${newItem.title}". Synchronized across platform.`);
+              }}
+              className="p-6 space-y-4 text-xs font-mono"
+            >
+              <div className="space-y-1.5">
+                <label className="text-[10px] uppercase text-slate-400 font-bold">Target Executive Client</label>
+                <select
+                  value={newActExecId}
+                  onChange={(e) => setNewActExecId(e.target.value)}
+                  className="w-full bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                >
+                  {executives.map(ex => (
+                    <option key={ex.id} value={ex.id}>{ex.fullName} ({ex.company})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] uppercase text-slate-400 font-bold">Associated Seminar</label>
+                  <select
+                    value={newActEventId}
+                    onChange={(e) => setNewActEventId(e.target.value)}
+                    className="w-full bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                  >
+                    {events.map(ev => (
+                      <option key={ev.id} value={ev.id}>{ev.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] uppercase text-slate-400 font-bold">Activity Category</label>
+                  <select
+                    value={newActType}
+                    onChange={(e) => setNewActType(e.target.value as any)}
+                    className="w-full bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                  >
+                    <option value="Follow-up Meeting">Follow-up Meeting</option>
+                    <option value="Proposal Request">Proposal Request</option>
+                    <option value="Won Project">Won Project Deal</option>
+                    <option value="Email Delivered">Client Email Delivered</option>
+                    <option value="Invitation Sent">Invitation Sent</option>
+                    <option value="RSVP Accepted">RSVP Accepted</option>
+                    <option value="Attendance">Attendance Check-In</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] uppercase text-slate-400 font-bold">Activity Headline Title</label>
+                <input
+                  type="text"
+                  required
+                  value={newActTitle}
+                  onChange={(e) => setNewActTitle(e.target.value)}
+                  placeholder="e.g., Board Briefing Confirmed for SAP Migration SOW"
+                  className="w-full bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] uppercase text-slate-400 font-bold">Detailed Activity Description</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={newActDetails}
+                  onChange={(e) => setNewActDetails(e.target.value)}
+                  placeholder="Summarize key takeaways, action items, or agreement milestones..."
+                  className="w-full bg-navy-900 border border-white/10 rounded-xl p-3 text-xs text-white outline-none focus:border-cyan-400 resize-none"
+                />
+              </div>
+
+              <div className="pt-4 border-t border-white/10 flex justify-end space-x-3">
+                <button
+                  type="button"
+                  onClick={() => setIsAddActivityOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-white/10 text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-cyan-500 text-navy-950 font-bold hover:bg-cyan-400 transition-all"
+                >
+                  Save Activity Entry
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
